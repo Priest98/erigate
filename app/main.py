@@ -28,15 +28,16 @@ Endpoints:
 """
 import hashlib
 import logging
+import os
 import secrets
 import shutil
 import statistics
 import string
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from PIL import Image
 
 from . import badge as badge_mod
@@ -45,6 +46,14 @@ from . import compare, db, fingerprint, signing
 BASE = Path(__file__).resolve().parent.parent
 MEDIA = BASE / "media"
 MEDIA.mkdir(parents=True, exist_ok=True)
+
+SAMPLES = BASE / "data" / "samples"
+SAMPLE_NAMES = ("checked.mp4", "changed.mp4")
+
+# There is no login yet, so a public server must not accept approvals. In
+# check-only mode only the routes in _public() answer. It is on by default on
+# Render, which sets RENDER itself; ERIGATE_CHECK_ONLY=1 or 0 overrides it.
+CHECK_ONLY = os.environ.get("ERIGATE_CHECK_ONLY", "1" if os.environ.get("RENDER") else "0") == "1"
 
 log = logging.getLogger("erigate")
 app = FastAPI(title="ApprovalGate prototype", version="0.1.0")
@@ -58,6 +67,23 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+def _public(method: str, path: str) -> bool:
+    if method == "POST":
+        return path == "/verify"
+    if method in ("GET", "HEAD"):
+        return path.startswith("/sample/") or (path.startswith("/registry/") and path != "/registry/")
+    return method == "OPTIONS"
+
+
+@app.middleware("http")
+async def check_only(request: Request, call_next):
+    if CHECK_ONLY and not _public(request.method, request.url.path):
+        if request.method in ("GET", "HEAD") and request.url.path in ("/", "/stats"):   # /stats: health check
+            return JSONResponse({"status": "ok", "about": "EriGate demo checker. Use https://erigate.pages.dev"})
+        return JSONResponse({"detail": "not found"}, 404)
+    return await call_next(request)
 
 
 def _conn():
@@ -277,7 +303,20 @@ def registry_lookup(verify_code: str):
     entry = db.registry_by_code(_conn(), verify_code.upper())
     if not entry:
         raise HTTPException(404, "verify code not found")
-    return entry
+    return _public_entry(entry)
+
+
+def _public_entry(entry: dict) -> dict:
+    """What anyone may see. File paths and fingerprints stay private."""
+    return {k: entry[k] for k in ("verify_code", "gate1_approver", "gate2_approver", "badge_text", "registered_at")}
+
+
+@app.get("/sample/{name}")
+def sample(name: str):
+    """Demo videos a visitor can try, made by demo/seed_demo.py."""
+    if name not in SAMPLE_NAMES or not (SAMPLES / name).exists():
+        raise HTTPException(404, "no such sample")
+    return FileResponse(SAMPLES / name, media_type="video/mp4")
 
 
 VERDICTS = {
@@ -360,8 +399,7 @@ def verify(file: UploadFile = File(...)):
                   "c2pa": {"validation_state": "n/a (image)"} if is_image
                   else signing.validate_video(str(tmp))}
         if entry:
-            result["registry_entry"] = {k: entry[k] for k in (
-                "verify_code", "gate1_approver", "gate2_approver", "badge_text", "registered_at")}
+            result["registry_entry"] = _public_entry(entry)
         return result
     finally:
         tmp.unlink(missing_ok=True)

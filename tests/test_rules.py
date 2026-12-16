@@ -111,5 +111,48 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.seconds(self.decide(1, EXPERT)), 30)
 
 
+class PublicServer(unittest.TestCase):
+    """Without a login, the public server may check videos but never approve."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for patch in (mock.patch.object(main_mod, "CHECK_ONLY", True),
+                      mock.patch.object(db, "DB_PATH", Path(tmp.name) / "t.db"),
+                      mock.patch.object(main_mod, "SAMPLES", Path(tmp.name))):
+            patch.start()
+            self.addCleanup(patch.stop)
+        (Path(tmp.name) / "checked.mp4").write_bytes(b"video")
+        self.c = TestClient(main_mod.app)
+
+    def test_only_listed_routes_are_open(self):
+        is_open = {("POST", "/verify"), ("GET", "/registry/{verify_code}"), ("GET", "/sample/{name}")}
+        for path, methods in self.c.app.openapi()["paths"].items():
+            for method in methods:
+                m = method.upper()
+                if (m, path) in is_open or path in ("/", "/stats"):
+                    continue
+                url = path.replace("{sid}", "x")
+                self.assertEqual(self.c.request(m, url, headers=EXPERT, json={}).json(), {"detail": "not found"}, (m, path))
+        for path in ("/docs", "/openapi.json", "/registry/", "/registry"):
+            self.assertEqual(self.c.get(path, follow_redirects=False).status_code, 404, path)
+
+    def test_numbers_are_not_shown(self):
+        for path in ("/", "/stats"):
+            self.assertEqual(self.c.get(path).json()["status"], "ok")
+
+    def test_public_routes_answer(self):
+        self.assertEqual(self.c.get("/registry/AG-NOPE00").json()["detail"], "verify code not found")
+        self.assertEqual(self.c.get("/sample/checked.mp4").content, b"video")
+        self.assertEqual(self.c.get("/sample/approval.db").status_code, 404)
+
+    def test_code_lookup_hides_private_fields(self):
+        db.register(db.connect(), submission_id="s", verify_code="AG-ABC123", signed_path="/secret", sha256="x",
+                    frame_hashes={}, gate1_approver="A", gate2_approver="B", badge_text="t", c2pa_validation={})
+        r = self.c.get("/registry/AG-ABC123").json()
+        self.assertEqual(r["gate1_approver"], "A")
+        self.assertNotIn("/secret", str(r))
+
+
 if __name__ == "__main__":
     unittest.main()
