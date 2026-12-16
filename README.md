@@ -1,2 +1,162 @@
-# erigate
-Approval-first provenance for AI-made media: dual human approval gates, C2PA signing at approval, and a fingerprint registry that survives WhatsApp forwarding. Week 1 prototype.
+# ApprovalGate — Week 1 Prototype
+
+Approval-first provenance for AI-made videos: dual human approval before
+publishing, C2PA signing at approval, burned-in badge, and a fingerprint
+registry that survives WhatsApp forwarding. Built 16 Dec 2026 for Adam
+Olayinka's Phase 0 (board decision A-modified; viability verdict: adopt
+C2PA signing + fingerprinting, build only the dual-approval layer +
+low-bandwidth verification).
+
+## What it does
+
+```
+Creator submits video + script
+  -> Gate 1 (independent content expert): approve / edit_request / reject
+       records source, version, uncertainty (board condition 3)
+  -> Gate 2 (separate editor): approve / edit_request / reject
+       creator can NEVER approve own work (403, separation of duties)
+  -> On Gate 2 approval, automatically:
+       1. burn badge "AI-made - Approved by [Gate 1 approver]" + verify code
+       2. C2PA-sign the badged MP4 (AI-generation assertion + dual-gate
+          approval assertion + pre-badge original as ingredient)
+       3. fingerprint (multi-frame pHash, full + center-crop variants)
+       4. register fingerprint + approval metadata in SQLite
+Anyone can verify a forwarded copy: POST /verify returns
+"approved original" / "similar but changed" / "not in registry",
+or look up the short code printed on the badge: GET /registry/{code}
+```
+
+Badge is burned **before** signing (signing last keeps the credential's
+hard binding valid). C2PA proves who approved the content and that it has
+not changed since signing — never that the advice is true. Badge wording
+is board-limited: "AI-made — Approved by [named human]", never
+"verified advice".
+
+## Stack (adopted vs built)
+
+| Layer | Choice | Adopted / built |
+|---|---|---|
+| C2PA signing + validation | Official CAI `c2pa-python` 0.39.1 (c2pa-rs bindings); `c2patool` 0.29.1 for independent validation | Adopted |
+| Signing certificate | CAI test cert (ES256, FOR TESTING_ONLY) | Adopted (test only) |
+| Fingerprint | Multi-frame 64-bit DCT pHash, full + center-crop variants | Built (ISCC is the production target) |
+| Badge | ffmpeg drawtext, width-scaled 3-line bar | Built |
+| Approval workflow + registry + stats | FastAPI + SQLite | Built |
+
+## Run it
+
+```bash
+cd ~/workspace/provenance-prototype
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --port 8791
+# dashboard: http://localhost:8791/   stats: /stats   audit: /audit/export
+```
+
+Demo flow (headers carry demo identity: `X-User-Id`, `X-User-Name`, `X-Role`):
+
+```bash
+# 1. Creator submits
+curl -X POST localhost:8791/submissions \
+  -H "X-User-Id: creator-adam" -H "X-User-Name: Adam Olayinka" -H "X-Role: creator" \
+  -F title="Soil timing explainer" -F script="..." -F ai_tools="Veo 3 via Google Flow" \
+  -F source_reference="Extension timing guidance" -F soil_group="Guinea savanna - sandy loam" \
+  -F video=@video.mp4
+# 2. Gate 1 (agronomist) approves correctness
+curl -X POST localhost:8791/submissions/<id>/gate1 \
+  -H "X-User-Id: gate1-agronomist" -H "X-User-Name: Dr. Test Agronomist" -H "X-Role: gate1" \
+  -H "Content-Type: application/json" \
+  -d '{"decision":"approve","source":"Extension timing guidance","version":"v2","uncertainty":"timing varies with rainfall onset"}'
+# 3. Gate 2 (editor) approves -> badge + sign + register happen automatically
+curl -X POST localhost:8791/submissions/<id>/gate2 \
+  -H "X-User-Id: gate2-editor" -H "X-User-Name: Test Editor" -H "X-Role: gate2" \
+  -H "Content-Type: application/json" -d '{"decision":"approve"}'
+# 4. Verify a forwarded copy / look up a badge code
+curl -X POST localhost:8791/verify -F file=@forwarded.mp4
+curl localhost:8791/registry/AG-XXXXXX
+# 5. Oversight-quality stats + audit export
+curl localhost:8791/stats
+curl localhost:8791/audit/export
+```
+
+Full automated test (3 submissions, adversarial transforms, stats):
+
+```bash
+.venv/bin/python tests/run_e2e.py   # writes TEST_REPORT.md
+tools/c2patool/c2patool media/signed_<id>.mp4   # independent validation
+```
+
+## Test results (16 Dec 2026 — see TEST_REPORT.md)
+
+- Dual-gate flow incl. edit loops and a Gate 1 rejection: **pass**
+- Creator self-approval blocked (HTTP 403): **pass**
+- C2PA: signed MP4 validates **Valid** in both c2pa-python Reader and
+  independent c2patool 0.29.1 (`claimSignature.validated`,
+  `assertion.bmffHash.match`); only failure is
+  `signingCredential.untrusted` — expected for the test certificate
+- WhatsApp simulation (480p, 400 kbps, metadata stripped): registry
+  verdict **approved original** (C2PA manifest stripped, as expected —
+  badge + registry carry the proof)
+- Screenshot frame: **approved original** · Center-crop 70%:
+  **similar but changed** · Unrelated video: **not in registry**
+- Oversight stats: edit rate 0.25, rejection rate 0.125, median review
+  290s (simulated human durations in test; API computes real times live)
+- Badge + sign + register pipeline: ~34s for a 16.5s vertical video
+
+## Prototype vs production
+
+| Aspect | Prototype (now) | Production (Phase 0 target) |
+|---|---|---|
+| Signing trust | Test cert: Valid, **not Trusted** | C2PA Conformance Level 1 + SSL.com trust-list cert (see CONFORMANCE_CHECKLIST.md) |
+| Fingerprint | pHash (full + crop variants) | ISCC + TrustMark/descriptor union; 100-video benchmark recalibration |
+| Auth | Demo headers | Real accounts, approver credentialing, conflict rules |
+| Verification UX | API + code lookup | Low-bandwidth page + WhatsApp lookup path |
+| Badge languages | English + Yoruba placeholder | Native-reviewed EN/HA/YO/IG/Pidgin |
+| Registry | SQLite, hashes + approval metadata only | Hosted registry, revocation/correction flow |
+| Governance | Roles enforced in code | Approver panel, liability terms, correction policy with partner |
+
+## Known limits (honest)
+
+- **Test-cert trust:** validators show the signer as untrusted until
+  conformance + trust-list cert land. The field test must not depend on
+  Trusted status (registry + badge carry proof meanwhile).
+- **Fingerprint recovery:** published benchmarks recover ~65–69% of
+  transformed copies; this prototype's perfect scores reflect flat
+  graphic test content and a 2-entry registry. Heavy crops, re-edits,
+  screen recordings and audio-only forwards will score worse — hence
+  tiered verdicts, never "always verifiable". The Weeks 9–10 100-video
+  benchmark must recalibrate thresholds (currently approved ≤6,
+  similar ≤14 median Hamming distance).
+- **WhatsApp simulation** is an ffmpeg approximation (480p/400 kbps,
+  metadata stripped); real client behaviour varies and must be measured
+  on real forwards.
+- **Humans are the critical path:** approver panel + farmer groups need
+  an institutional partner; the software does not solve recruitment.
+- **Yoruba badge line is a placeholder** pending native-speaker review.
+
+## Files
+
+```
+app/main.py        FastAPI app (workflow, stats, audit, verify, dashboard)
+app/db.py          SQLite schema + audit log
+app/signing.py     C2PA manifest + signing + validation (c2pa-python)
+app/badge.py       ffmpeg burned-in badge
+app/fingerprint.py pHash fingerprinting + tiered matching
+tests/run_e2e.py   end-to-end test -> TEST_REPORT.md
+certs/             CAI test certificate (FOR TESTING_ONLY)
+tools/c2patool/    official CAI CLI v0.29.1 (independent validation)
+data/              SQLite DB, audit export, c2patool validation JSON
+media/             originals, badged + signed outputs, adversarial copies
+CONFORMANCE_CHECKLIST.md  path from test cert to Trusted signing
+TEST_REPORT.md     test evidence
+```
+
+## Conformance next steps (summary)
+
+Critical path: CAC registration → C2PA Conformance expression of
+interest → legal agreement → intake (Backend, Level 1, video/mp4) →
+security architecture document → sample MP4 + crJSON → review → Notice
+of Conformance → SSL.com free Level 1 certificate → swap cert, verify
+Trusted. Biggest blocker: Turaab Technology is not yet CAC-registered
+(EoI requires legal name as on business registration; SSL.com OV
+verifies registration). Interim: hosted signing (eSigner $90/mo) gives
+Trusted status with vendor as signer-of-record. Full detail:
+CONFORMANCE_CHECKLIST.md. Nothing has been filed externally.

@@ -1,0 +1,8 @@
+c2pa-python==0.39.1
+fastapi==0.168.1
+httpx==0.29.0
+httpx2==2.18.1
+numpy==2.5.5
+pillow==13.0.0
+python-multipart==0.0.34
+uvicorn==0.58.0
