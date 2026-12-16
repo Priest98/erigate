@@ -4,60 +4,287 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EriGate — Who approved this video?</title>
-<meta name="description" content="EriGate is an approval-first provenance toolkit for AI-made media: two named humans approve before publishing, the approval is signed into the file, and anyone can verify it after WhatsApp forwarding.">
+<meta name="description" content="EriGate is an approval-first provenance toolkit for AI-made media. Two named humans approve before publishing, the approval is signed into the file, and anyone can verify it after WhatsApp forwarding.">
+<meta name="theme-color" content="#EDF0EE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#9da7b3;--accent:#C6FF3D;--border:#30363d}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
-.wrap{max-width:880px;margin:0 auto;padding:48px 20px 64px}
-.badge{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:4px 14px;font-size:13px;letter-spacing:.04em}
-h1{font-size:42px;line-height:1.15;margin:20px 0 12px}h1 .a{color:var(--accent)}
-.lede{font-size:19px;color:var(--muted);max-width:680px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:36px 0}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
-.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
-.num{color:var(--accent);font-weight:700}
-section{margin:40px 0}h2{font-size:26px;margin-bottom:10px}
-p{color:var(--muted)}p strong{color:var(--text)}
-.verify{background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:20px;font-size:16px}
-footer{border-top:1px solid var(--border);margin-top:56px;padding-top:20px;color:var(--muted);font-size:14px}
-a{color:var(--accent)}
+:root{
+  color-scheme:light;
+  --paper:#EDF0EE; --surface:#FFFFFF; --ink:#17211C; --muted:#4C5A52;
+  --green:#0B6B3A; --green-dark:#084E2A; --amber:#B97A12; --red:#B3261E;
+  --line:#C9D2CC; --focus:#0B6B3A;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.6;-webkit-tap-highlight-color:rgba(11,107,58,.18)}
+.skip{position:absolute;left:16px;top:-64px;background:var(--ink);color:#fff;
+  padding:10px 16px;border-radius:6px;z-index:10;transition:top .15s ease}
+.skip:focus{top:12px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 72px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:20px 0;border-bottom:1px solid var(--line)}
+.wordmark{font-weight:700;font-size:22px;letter-spacing:-.01em}
+.wordmark .gate{color:var(--green)}
+nav a{color:var(--ink);text-decoration:none;font-weight:500;padding:12px 6px;display:inline-block}
+nav a:hover{text-decoration:underline;text-underline-offset:4px}
+a{color:var(--green-dark)}
+a:focus-visible,button:focus-visible,input:focus-visible{
+  outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.12;letter-spacing:-.02em;
+  margin:44px 0 14px;text-wrap:balance;max-width:16ch}
+h2{font-size:26px;line-height:1.25;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:68ch}
+.lede{font-size:19px;color:var(--muted);max-width:62ch}
+section{margin-top:52px}
+section[id],h1[id]{scroll-margin-top:24px}
+.verify{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:24px;margin-top:28px}
+.verify label{display:block;font-weight:600;margin-bottom:8px}
+.verify .hint{color:var(--muted);font-size:15px;margin:0 0 14px}
+.verify-row{display:flex;gap:10px;flex-wrap:wrap}
+.verify input{flex:1 1 220px;min-width:0;min-height:48px;padding:10px 14px;font-size:17px;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;
+  border:1.5px solid var(--muted);border-radius:8px;background:#fff;color:var(--ink)}
+.verify input[aria-invalid="true"]{border-color:var(--red)}
+button{min-height:48px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer;
+  background:var(--green);color:#fff;border:1.5px solid var(--green);border-radius:8px;
+  touch-action:manipulation;transition:background-color .15s ease,border-color .15s ease}
+button:hover{background:var(--green-dark);border-color:var(--green-dark)}
+button:active{transform:translateY(1px)}
+button[disabled]{opacity:.65;cursor:wait}
+.error{color:var(--red);font-weight:500;margin-top:10px}
+.verdict{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+.stamp{display:inline-block;border:3px solid var(--green);color:var(--green);
+  border-radius:8px;padding:10px 18px;font-weight:700;font-size:20px;letter-spacing:.02em;
+  transform:rotate(-2deg)}
+.stamp.amber{border-color:var(--amber);color:var(--amber)}
+.stamp.red{border-color:var(--red);color:var(--red)}
+@keyframes stamp-in{0%{transform:rotate(-2deg) scale(1.6);opacity:0}
+  60%{transform:rotate(-2deg) scale(.96);opacity:1}
+  100%{transform:rotate(-2deg) scale(1);opacity:1}}
+.stamp.animate{animation:stamp-in .32s ease-out}
+@media (prefers-reduced-motion:reduce){.stamp.animate{animation:none}}
+.verdict p{margin-top:14px}
+.verdict .meta{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
+.demo-note{background:#F4F7F4;border:1px solid var(--line);border-radius:8px;
+  padding:12px 16px;font-size:15px;color:var(--muted);margin-top:16px}
+.demo-note code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:18px 0;
+  border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.step-num{width:36px;height:36px;border:2px solid var(--green);color:var(--green);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-variant-numeric:tabular-nums}
+.steps p{margin:0;color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin-top:16px;font-variant-numeric:tabular-nums}
+caption{text-align:left;font-weight:600;padding-bottom:10px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px 10px 0;text-align:left;vertical-align:top}
+th{font-weight:600}
+td.result{font-weight:600}
+.caveat{font-size:15px;color:var(--muted);margin-top:12px}
+.repo-link{display:inline-flex;align-items:center;gap:8px;min-height:48px;
+  padding:10px 20px;border:1.5px solid var(--ink);border-radius:8px;color:var(--ink);
+  text-decoration:none;font-weight:600;background:var(--surface);
+  transition:background-color .15s ease,color .15s ease}
+.repo-link:hover{background:var(--ink);color:#fff}
+footer{border-top:1px solid var(--line);margin-top:64px;padding-top:22px;
+  color:var(--muted);font-size:15px}
+footer p{margin-bottom:8px}
+@media (max-width:560px){
+  .verify-row{flex-direction:column}
+  .verify-row button{width:100%}
+  th,td{padding-right:8px}
+}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <div class="wrap">
-<span class="badge">AI-made media, human-approved</span>
-<h1>Who approved <span class="a">this video?</span></h1>
+<header>
+  <span class="wordmark" translate="no">Eri<span class="gate">Gate</span></span>
+  <nav aria-label="Page">
+    <a href="#verify">Verify a video</a>
+    <a href="#gates">How the gates work</a>
+    <a href="#tests">Test results</a>
+  </nav>
+</header>
+
+<main id="main">
+<h1>Who approved this video?</h1>
 <p class="lede">EriGate answers that question. Before an AI-made video is published, two named humans must approve it. Their approval is signed into the file and burned onto the picture, so anyone can check it — even after the video has been forwarded on WhatsApp.</p>
 
-<div class="grid">
-<div class="card"><h3><span class="num">1.</span> Two gates, two people</h3><p>A subject expert checks the facts and records the source and uncertainty. An editor checks the video itself. The creator can never approve their own work.</p></div>
-<div class="card"><h3><span class="num">2.</span> Signed at approval</h3><p>At the second approval, a C2PA content credential is signed into the file naming both approvers, and a visible badge is burned in: “AI-made — Approved by [name]”.</p></div>
-<div class="card"><h3><span class="num">3.</span> Survives forwarding</h3><p>WhatsApp strips file metadata. The burned-in badge and a fingerprint registry survive, so a forwarded copy can still be matched to its approved original.</p></div>
-</div>
-
-<section>
-<h2>Why</h2>
-<p>AI can now produce a convincing farming, health or news video in minutes. The hard question is no longer “was this made by AI?” but <strong>“who checked it, and can I verify that?”</strong> EriGate builds the approval layer that signing standards assume but do not provide: who may approve, what they saw, what they changed, and how a viewer checks it later.</p>
+<section class="verify" id="verify" aria-labelledby="verify-heading">
+  <h2 id="verify-heading">Verify a video</h2>
+  <p class="hint">Type the verify code printed on the video’s badge. EriGate reports one of three verdicts: approved original, similar but changed, or not in registry.</p>
+  <form id="verify-form" novalidate>
+    <label for="verify-code">Verify code</label>
+    <div class="verify-row">
+      <input id="verify-code" name="verify-code" type="text" inputmode="text"
+        autocomplete="off" spellcheck="false" placeholder="AG-…"
+        aria-describedby="verify-error" translate="no">
+      <button type="submit" id="verify-button">Check this code</button>
+    </div>
+    <p class="error" id="verify-error" role="alert" hidden></p>
+  </form>
+  <div class="verdict" id="verdict" aria-live="polite" hidden>
+    <span class="stamp" id="verdict-stamp"></span>
+    <p id="verdict-text"></p>
+    <p class="meta" id="verdict-meta"></p>
+  </div>
+  <p class="demo-note">This page runs a working demo against the prototype registry. Try <code translate="no">AG-DO286X</code>, the code from the December 2026 test video. Public checking opens with the pilot; until then, codes outside the demo registry return “not in registry”.</p>
 </section>
 
-<section>
-<h2>Status</h2>
-<p><strong>Week 1 prototype built and tested (December 2026).</strong> The dual-gate workflow, C2PA signing at approval, burned-in badge and fingerprint registry are working: a test video passed independent signature validation, and the registry still recognised the approved original after a WhatsApp-style re-encode with metadata stripped. Current phase: a 90-day test of whether approval-first provenance works for real creators and extension teams, starting with agricultural explainers in Kwara State, Nigeria.</p>
+<section id="gates" aria-labelledby="gates-heading">
+  <h2 id="gates-heading">How the gates work</h2>
+  <p>Approval comes before publishing, and the creator never approves their own work. Each decision is logged with the approver’s name, notes, and review time, so oversight can be measured rather than claimed.</p>
+  <ol class="steps">
+    <li>
+      <span class="step-num" aria-hidden="true">1</span>
+      <div>
+        <h3>Expert gate</h3>
+        <p>A subject expert checks the facts and records the source, its version, and any uncertainty. For a farming video, that is an agronomist — independent of the person who made the video.</p>
+      </div>
+    </li>
+    <li>
+      <span class="step-num" aria-hidden="true">2</span>
+      <div>
+        <h3>Editor gate</h3>
+        <p>An editor checks the video itself: clarity, captions, and whether the picture matches the approved words. Either gate can request edits or reject; the creator revises and resubmits.</p>
+      </div>
+    </li>
+    <li>
+      <span class="step-num" aria-hidden="true">3</span>
+      <div>
+        <h3>Signed and badged</h3>
+        <p>At the second approval, a C2PA content credential naming both approvers is signed into the file, and a visible badge is burned in: “AI-made — Approved by [name]”, with the verify code. WhatsApp strips file metadata; the badge and the fingerprint registry survive.</p>
+      </div>
+    </li>
+  </ol>
 </section>
 
-<section>
-<h2>Check a video</h2>
-<div class="verify">Every EriGate-approved video carries a short verify code on its badge. Enter the code or upload the file and EriGate reports one of three verdicts: <strong>approved original</strong>, <strong>similar but changed</strong>, or <strong>not in registry</strong>. The public verification page opens with the pilot.</div>
+<section id="tests" aria-labelledby="tests-heading">
+  <h2 id="tests-heading">What the prototype tests showed</h2>
+  <p>The Week 1 prototype ran the full flow on a real soil-science video in December 2026. Results below come from the published test report in the repository.</p>
+  <table>
+    <caption>Prototype test results, 16 December 2026</caption>
+    <thead>
+      <tr><th scope="col">Check</th><th scope="col">Result</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Signature validation by an independent tool (c2patool)</td><td class="result">Valid</td></tr>
+      <tr><td>WhatsApp-style copy: compressed, metadata stripped</td><td class="result">Approved original</td></tr>
+      <tr><td>Screenshot frame of the approved video</td><td class="result">Approved original</td></tr>
+      <tr><td>Cropped and re-encoded copy</td><td class="result">Similar but changed</td></tr>
+      <tr><td>Unrelated video</td><td class="result">Not in registry</td></tr>
+      <tr><td>Creator trying to approve their own video</td><td class="result">Blocked</td></tr>
+      <tr><td>Oversight log: 8 decisions</td><td class="result">25% edits, 12.5% rejections</td></tr>
+    </tbody>
+  </table>
+  <p class="caveat">Two honest limits. Signatures validate as “Valid” with a test certificate, not yet “Trusted” — trusted status needs C2PA conformance, which is in progress. Review times in the test were simulated, so the median review time is illustrative; the live system measures real review times.</p>
 </section>
 
-<section>
-<h2>Open source</h2>
-<p>EriGate is open source. The prototype, test report and conformance checklist are in the project repository: <a href="https://github.com/Priest98/erigate">github.com/Priest98/erigate</a>. It adopts existing standards — C2PA signing and perceptual fingerprinting — and builds only the missing approval layer.</p>
+<section aria-labelledby="why-heading">
+  <h2 id="why-heading">Why approval comes first</h2>
+  <p>AI can now produce a convincing farming, health, or news video in minutes. The hard question is no longer “was this made by AI?” but “who checked it, and can I verify that?” Signing standards prove a file’s history; they do not decide who may approve, what the approver saw, or how a viewer checks later. EriGate builds that missing approval layer, adopting C2PA signing and fingerprinting rather than reinventing them.</p>
+  <p>Current phase: a 90-day test of whether approval-first provenance works for real creators and extension teams, starting with agricultural explainers in Kwara State, Nigeria.</p>
 </section>
+
+<section aria-labelledby="oss-heading">
+  <h2 id="oss-heading">Open source</h2>
+  <p>The prototype, test report, and conformance checklist are public. Read the code, run the tests, or open an issue.</p>
+  <p><a class="repo-link" href="https://github.com/Priest98/erigate">View the EriGate repository on GitHub</a></p>
+</section>
+</main>
 
 <footer>
-<p>EriGate — from Yoruba <em>Ẹ̀rí</em>, evidence or witness. Built in Ilorin, Nigeria. Code: <a href="https://github.com/Priest98/erigate">github.com/Priest98/erigate</a> · Contact: founder@oyinca.com</p>
+  <p><span translate="no">EriGate</span> — from Yoruba <em>Ẹ̀rí</em>, evidence or witness. Built in Ilorin, Nigeria.</p>
+  <p>Contact: <a href="mailto:founder@oyinca.com">founder@oyinca.com</a> · <a href="https://github.com/Priest98/erigate">github.com/Priest98/erigate</a></p>
 </footer>
 </div>
+
+<script>
+(function(){
+  var registry = {
+    "AG-DO286X": {
+      verdict: "Approved original",
+      tone: "",
+      text: "This code matches the December 2026 test video. Both gates approved it before publishing, and the signed credential validated as intact.",
+      meta: "Demo registry · Gate 1: subject expert · Gate 2: editor · C2PA state: Valid (test certificate)"
+    }
+  };
+  var form = document.getElementById("verify-form");
+  var input = document.getElementById("verify-code");
+  var button = document.getElementById("verify-button");
+  var error = document.getElementById("verify-error");
+  var verdict = document.getElementById("verdict");
+  var stamp = document.getElementById("verdict-stamp");
+  var text = document.getElementById("verdict-text");
+  var meta = document.getElementById("verdict-meta");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function showError(message){
+    error.textContent = message;
+    error.hidden = false;
+    input.setAttribute("aria-invalid","true");
+    input.focus();
+  }
+  function clearError(){
+    error.hidden = true;
+    input.removeAttribute("aria-invalid");
+  }
+  function showVerdict(entry){
+    stamp.textContent = entry.verdict;
+    stamp.className = "stamp" + (entry.tone ? " " + entry.tone : "");
+    text.textContent = entry.text;
+    meta.textContent = entry.meta;
+    verdict.hidden = false;
+    if(!reduced){
+      stamp.classList.remove("animate");
+      void stamp.offsetWidth;
+      stamp.classList.add("animate");
+    }
+  }
+
+  form.addEventListener("submit", function(event){
+    event.preventDefault();
+    clearError();
+    var code = input.value.trim().toUpperCase();
+    if(!code){
+      showError("Enter the verify code from the video badge, for example AG-DO286X.");
+      return;
+    }
+    if(!/^AG-[A-Z0-9]{6}$/.test(code)){
+      showError("That code does not look complete. Codes look like AG-DO286X: AG, a dash, then 6 letters or numbers.");
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Checking…";
+    window.setTimeout(function(){
+      button.disabled = false;
+      button.textContent = "Check this code";
+      var entry = registry[code];
+      if(entry){
+        showVerdict(entry);
+      } else {
+        showVerdict({
+          verdict: "Not in registry",
+          tone: "red",
+          text: "No approved video carries this code in the demo registry. Check the code on the badge and try again, or treat the video as unverified.",
+          meta: "Demo registry · Public checking opens with the pilot"
+        });
+      }
+    }, reduced ? 60 : 450);
+  });
+
+  input.addEventListener("input", clearError);
+})();
+</script>
 </body>
 </html>
