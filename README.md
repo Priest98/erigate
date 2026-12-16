@@ -14,15 +14,20 @@ Creator submits video + script
   -> Gate 1 (independent content expert): approve / edit_request / reject
        records source, version, uncertainty (board condition 3)
   -> Gate 2 (separate editor): approve / edit_request / reject
-       creator can NEVER approve own work (403, separation of duties)
+       creator can NEVER approve own work, and Gate 2 must be a
+       different person from Gate 1 (403, separation of duties)
   -> On Gate 2 approval, automatically:
        1. burn badge "AI-made - Approved by [Gate 1 approver]" + verify code
        2. C2PA-sign the badged MP4 (AI-generation assertion + dual-gate
           approval assertion + pre-badge original as ingredient)
        3. fingerprint (multi-frame pHash, full + center-crop variants)
        4. register fingerprint + approval metadata in SQLite
-Anyone can verify a forwarded copy: POST /verify returns
-"approved original" / "similar but changed" / "not in registry",
+Anyone can verify a forwarded copy: POST /verify returns one of
+  "approved original"       the exact approved file
+  "matches approved video"  a re-compressed copy, no change found
+  "similar, not confirmed"  poor quality, or only a screenshot
+  "similar but changed"     picture, sound, length or shape differs
+  "not in registry"
 or look up the short code printed on the badge: GET /registry/{code}
 ```
 
@@ -60,12 +65,16 @@ curl -X POST localhost:8791/submissions \
   -F title="Soil timing explainer" -F script="..." -F ai_tools="Veo 3 via Google Flow" \
   -F source_reference="Extension timing guidance" -F soil_group="Guinea savanna - sandy loam" \
   -F video=@video.mp4
-# 2. Gate 1 (agronomist) approves correctness
+# 2. Gate 1 (agronomist) opens the video, which starts the review clock, then approves
+curl localhost:8791/submissions/<id>/video -o review.mp4 \
+  -H "X-User-Id: gate1-agronomist" -H "X-Role: gate1"
 curl -X POST localhost:8791/submissions/<id>/gate1 \
   -H "X-User-Id: gate1-agronomist" -H "X-User-Name: Dr. Test Agronomist" -H "X-Role: gate1" \
   -H "Content-Type: application/json" \
   -d '{"decision":"approve","source":"Extension timing guidance","version":"v2","uncertainty":"timing varies with rainfall onset"}'
-# 3. Gate 2 (editor) approves -> badge + sign + register happen automatically
+# 3. Gate 2 (a different person) opens and approves -> badge + sign + register
+curl localhost:8791/submissions/<id>/video -o review.mp4 \
+  -H "X-User-Id: gate2-editor" -H "X-Role: gate2"
 curl -X POST localhost:8791/submissions/<id>/gate2 \
   -H "X-User-Id: gate2-editor" -H "X-User-Name: Test Editor" -H "X-Role: gate2" \
   -H "Content-Type: application/json" -d '{"decision":"approve"}'
@@ -80,7 +89,7 @@ curl localhost:8791/audit/export
 Full automated test (3 submissions, adversarial transforms, stats):
 
 ```bash
-.venv/bin/python tests/run_e2e.py   # writes TEST_REPORT.md
+.venv/bin/python tests/run_e2e.py   # writes tests/output/TEST_REPORT.md
 tools/c2patool/c2patool media/signed_<id>.mp4   # independent validation
 ```
 
@@ -102,7 +111,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python tests/make_fixtures.py   # synthetic videos -> media/fixtures/;
                                           # throwaway ES256 test cert -> certs/local/
                                           # (only if certs/es256.pem is absent)
-.venv/bin/python tests/run_e2e.py         # writes TEST_REPORT.md
+.venv/bin/python tests/run_e2e.py         # writes tests/output/TEST_REPORT.md
+.venv/bin/python -m unittest tests.test_rules      # two-person rule, review time
+.venv/bin/python -m unittest tests.test_matching   # changed advice, badge names
 ```
 
 `tests/run_e2e.py` prefers the original reel videos when present and
@@ -114,6 +125,10 @@ signer at it with `ERIGATE_CERT_CHAIN` / `ERIGATE_PRIVATE_KEY`
 validate as Valid, never Trusted.
 
 ## Test results (16 Dec 2026 — see TEST_REPORT.md)
+
+This is the first run. Since then a compressed copy returns "matches approved
+video" and a screenshot "similar, not confirmed"; only the exact file returns
+"approved original".
 
 - Dual-gate flow incl. edit loops and a Gate 1 rejection: **pass**
 - Creator self-approval blocked (HTTP 403): **pass**
@@ -127,7 +142,7 @@ validate as Valid, never Trusted.
 - Screenshot frame: **approved original** · Center-crop 70%:
   **similar but changed** · Unrelated video: **not in registry**
 - Oversight stats: edit rate 0.25, rejection rate 0.125, median review
-  290s (simulated human durations in test; API computes real times live)
+  290s (simulated human durations in test)
 - Badge + sign + register pipeline: ~34s for a 16.5s vertical video
 
 ## Prototype vs production
@@ -144,6 +159,10 @@ validate as Valid, never Trusted.
 
 ## Known limits (honest)
 
+- **Review time** is counted from when the reviewer opens the video to the
+  decision. It does not prove they watched it.
+- **Two-person rule** compares the IDs sent with each request. Until there is
+  a real login, someone can still pretend to be two people.
 - **Test-cert trust:** validators show the signer as untrusted until
   conformance + trust-list cert land. The field test must not depend on
   Trusted status (registry + badge carry proof meanwhile).
@@ -152,13 +171,12 @@ validate as Valid, never Trusted.
   graphic test content and a 2-entry registry. Heavy crops, re-edits,
   screen recordings and audio-only forwards will score worse — hence
   tiered verdicts, never "always verifiable". The Weeks 9–10 100-video
-  benchmark must recalibrate thresholds (currently approved ≤6,
+  benchmark must recalibrate thresholds (currently close ≤6,
   similar ≤14 median Hamming distance).
-- **Perceptual matching limits:** pHash matching can pass small
-  content edits (e.g. a changed number in on-screen text or different
-  audio) as "approved original". Content-level verification (OCR/ASR
-  comparison against the approved script) is future work; until then,
-  registry verdicts are advisory, not proof that content is unchanged.
+- **"Matches approved video" is not proof.** The check compares picture and
+  sound, but can miss very small text or a change shorter than half a second.
+  Its limits were set on made-up videos and need real WhatsApp forwards.
+  Checking the words against the approved script (OCR/ASR) is future work.
 - **WhatsApp simulation** is an ffmpeg approximation (480p/400 kbps,
   metadata stripped); real client behaviour varies and must be measured
   on real forwards.
@@ -173,8 +191,11 @@ app/main.py        FastAPI app (workflow, stats, audit, verify, dashboard)
 app/db.py          SQLite schema + audit log
 app/signing.py     C2PA manifest + signing + validation (c2pa-python)
 app/badge.py       ffmpeg burned-in badge
-app/fingerprint.py pHash fingerprinting + tiered matching
-tests/run_e2e.py   end-to-end test -> TEST_REPORT.md
+app/fingerprint.py pHash fingerprinting: finds which video a copy looks like
+app/compare.py     picture and sound comparison: finds changes
+tests/run_e2e.py   end-to-end test -> tests/output/TEST_REPORT.md
+tests/test_rules.py     two-person rule and review time
+tests/test_matching.py  changed advice and badge names
 tests/make_fixtures.py  synthetic test videos + throwaway test cert
 Makefile           setup / fixtures / test / run targets
 LICENSE            Apache License 2.0

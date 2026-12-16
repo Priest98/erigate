@@ -9,6 +9,7 @@ fixtures:
 	.venv/bin/python tests/make_fixtures.py
 
 test: fixtures
+	.venv/bin/python -W ignore -m unittest tests.test_rules tests.test_matching
 	.venv/bin/python tests/run_e2e.py
 
 run:

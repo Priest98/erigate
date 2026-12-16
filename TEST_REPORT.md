@@ -2,6 +2,11 @@
 
 Run: 16 Dec 2026 · Total wall time: 101.1s · Badge+sign+register: 37.0s
 
+> **Correction, added later.** This is the original run. Its approvers were
+> made-up test users. At the time, the API counted review time from when a video
+> was submitted, so waiting was included, not only review. It now counts from when
+> the reviewer opens the video. "Cropped" means the picture edges only.
+
 ## Scenario results
 
 | Step | Result |

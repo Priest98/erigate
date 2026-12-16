@@ -1,9 +1,9 @@
 """End-to-end test for the approval-layer prototype.
 
-Scenario (seeded with simulated review durations — real timestamps are
-written by the API, but decisions are backdated via direct DB calls ONLY
-where noted, to produce meaningful median review times; the audit log
-records the simulated times transparently in the test report):
+Uses a temporary database and folder, so it never touches real approvals.
+Review durations are simulated and the report says so.
+
+Scenario:
 
   1. Creator submits soil video -> Gate 1 edit_request (dose wording)
      -> creator resubmits -> Gate 1 approve -> Gate 2 approve
@@ -20,25 +20,42 @@ records the simulated times transparently in the test report):
      Verify registry verdict + C2PA validation state for each.
   6. Stats endpoint: edit/rejection rates, median review time.
 
-Writes results to TEST_REPORT.md and prints a summary table.
+Writes results to tests/output/TEST_REPORT.md and prints a summary.
+The original 16 Dec 2026 run is kept in TEST_REPORT.md.
 """
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import time
+from datetime import date
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+BASE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE))
+
+# Fresh clone: use the throwaway certificate from make_fixtures.py. This must
+# run before the app is imported, because signing.py reads these on import.
+if not (BASE / "certs" / "es256.pem").exists():
+    os.environ.setdefault("ERIGATE_CERT_CHAIN", str(BASE / "certs" / "local" / "es256.pub"))
+    os.environ.setdefault("ERIGATE_PRIVATE_KEY", str(BASE / "certs" / "local" / "es256.pem"))
 
 from fastapi.testclient import TestClient
 
 from app import db
+from app import main as main_mod
 from app.main import app
 
-BASE = Path(__file__).resolve().parent.parent
-MEDIA = BASE / "media"
+OUT = BASE / "tests" / "output"
+OUT.mkdir(exist_ok=True)
+WORK = Path(tempfile.mkdtemp(prefix="erigate-test-"))
+MEDIA = WORK / "media"
+MEDIA.mkdir()
+db.DB_PATH = WORK / "approval.db"
+main_mod.MEDIA = MEDIA
 REELS = Path.home() / "workspace" / "reel-skills-batch-20"
-FIXTURES = MEDIA / "fixtures"
+FIXTURES = BASE / "media" / "fixtures"
 
 
 def fixture_or_reel(fixture_name: str, reel_name: str) -> Path:
@@ -78,30 +95,27 @@ def submit(client, video_path, title):
     return r.json()["id"]
 
 
-def backdate_last_decision(sid, gate, review_seconds):
-    """Simulate human review duration by moving decided_at forward.
+def open_video(client, sid, who):
+    """The reviewer opens the video; review time is counted from here."""
+    r = client.get(f"/submissions/{sid}/video", headers=who)
+    assert r.status_code == 200, r.text
 
-    The API computes review_seconds from real elapsed time; for a test that
-    runs in seconds, we rewrite the last decision's decided_at so the
-    recorded review time reflects a plausible human review. This is test
-    scaffolding only and is disclosed in TEST_REPORT.md.
+
+def simulate_review_time(sid, gate, review_seconds):
+    """Replace the few milliseconds a test takes with a plausible human time.
+
+    Test scaffolding only, disclosed in the report. tests/test_rules.py checks
+    the real measurement.
     """
     conn = db.connect()
-    entered = db.gate_entered_at(conn, sid, gate)
-    row = conn.execute(
-        "SELECT id FROM decisions WHERE submission_id=? AND gate=? ORDER BY rowid DESC LIMIT 1",
-        (sid, gate)).fetchone()
-    new_ts = entered + review_seconds
-    conn.execute("UPDATE decisions SET decided_at=?, review_seconds=? WHERE id=?",
-                 (new_ts, review_seconds, row["id"]))
-    conn.execute("UPDATE submissions SET updated_at=? WHERE id=?", (new_ts, sid))
+    conn.execute(
+        "UPDATE decisions SET review_seconds=? WHERE rowid=("
+        "SELECT rowid FROM decisions WHERE submission_id=? AND gate=? ORDER BY rowid DESC LIMIT 1)",
+        (review_seconds, sid, gate))
     conn.commit()
 
 
 def main():
-    # Fresh DB for a clean, reproducible run
-    if db.DB_PATH.exists():
-        db.DB_PATH.unlink()
     client = TestClient(app)
 
     soil_video = fixture_or_reel("soil.mp4", "03-chalkboard-soil-layers.mp4")
@@ -118,12 +132,13 @@ def main():
     log("self-approve-blocked", f"HTTP {r.status_code} (expect 403)")
     assert r.status_code == 403
 
+    open_video(client, sid1, GATE1)
     r = client.post(f"/submissions/{sid1}/gate1", headers=GATE1, json={
         "decision": "edit_request",
         "notes": "Script says 'apply all fertilizer at planting' in one line; correct to split application wording before approval.",
         "source": "Extension timing guidance", "version": "v1", "uncertainty": "timing window varies with rainfall onset"})
     assert r.status_code == 200, r.text
-    backdate_last_decision(sid1, 1, 420)
+    simulate_review_time(sid1, 1, 420)
     log("gate1-edit", "edit_request recorded (simulated review 420s)")
 
     with open(soil_video, "rb") as f:
@@ -132,19 +147,21 @@ def main():
     assert r.status_code == 200, r.text
     log("resubmit-1", "creator resubmitted corrected cut")
 
+    open_video(client, sid1, GATE1)
     r = client.post(f"/submissions/{sid1}/gate1", headers=GATE1, json={
         "decision": "approve", "notes": "Wording corrected; timing claim matches source.",
         "source": "Extension timing guidance", "version": "v2", "uncertainty": "timing window varies with rainfall onset"})
     assert r.status_code == 200, r.text
-    backdate_last_decision(sid1, 1, 360)
+    simulate_review_time(sid1, 1, 360)
     log("gate1-approve", "approved (simulated review 360s)")
 
     t_sign = time.time()
+    open_video(client, sid1, GATE2)
     r = client.post(f"/submissions/{sid1}/gate2", headers=GATE2, json={
         "decision": "approve", "notes": "Spoken timing matches approved script; badge names correct."})
     assert r.status_code == 200, r.text
     sign_secs = time.time() - t_sign
-    backdate_last_decision(sid1, 2, 300)
+    simulate_review_time(sid1, 2, 300)
     sub = client.get(f"/submissions/{sid1}").json()
     assert sub["status"] == "published", sub
     log("gate2-approve-publish", f"published; badge+sign+register took {sign_secs:.1f}s")
@@ -157,37 +174,42 @@ def main():
 
     # --- Submission 2: rejected at Gate 1
     sid2 = submit(client, soil_video, "Unsafe claim draft")
+    open_video(client, sid2, GATE1)
     r = client.post(f"/submissions/{sid2}/gate1", headers=GATE1, json={
         "decision": "reject", "notes": "Claims a guaranteed yield increase; not supportable. Rejected."})
     assert r.status_code == 200
-    backdate_last_decision(sid2, 1, 240)
+    simulate_review_time(sid2, 1, 240)
     assert client.get(f"/submissions/{sid2}").json()["status"] == "rejected"
     log("submit-2-rejected", "Gate 1 reject -> status rejected")
 
     # --- Submission 3: Gate 2 edit -> resubmit -> publish
     sid3 = submit(client, other_video, "Consistency explainer (template B)")
+    open_video(client, sid3, GATE1)
     r = client.post(f"/submissions/{sid3}/gate1", headers=GATE1, json={
         "decision": "approve", "notes": "Content correct.", "source": "Extension guidance",
         "version": "v1", "uncertainty": "general guidance"})
     assert r.status_code == 200
-    backdate_last_decision(sid3, 1, 510)
+    simulate_review_time(sid3, 1, 510)
+    open_video(client, sid3, GATE2)
     r = client.post(f"/submissions/{sid3}/gate2", headers=GATE2, json={
         "decision": "edit_request", "notes": "Subtitle typo in dosage line; fix and resubmit."})
     assert r.status_code == 200
-    backdate_last_decision(sid3, 2, 280)
+    simulate_review_time(sid3, 2, 280)
     with open(other_video, "rb") as f:
         r = client.post(f"/submissions/{sid3}/resubmit", headers=CREATOR,
                         files={"video": (other_video.name, f, "video/mp4")})
     assert r.status_code == 200
+    open_video(client, sid3, GATE1)
     r = client.post(f"/submissions/{sid3}/gate1", headers=GATE1, json={
         "decision": "approve", "notes": "Re-approved after subtitle fix.",
         "source": "Extension guidance", "version": "v2", "uncertainty": "general guidance"})
     assert r.status_code == 200
-    backdate_last_decision(sid3, 1, 200)
+    simulate_review_time(sid3, 1, 200)
+    open_video(client, sid3, GATE2)
     r = client.post(f"/submissions/{sid3}/gate2", headers=GATE2, json={
         "decision": "approve", "notes": "Final cut approved."})
     assert r.status_code == 200
-    backdate_last_decision(sid3, 2, 260)
+    simulate_review_time(sid3, 2, 260)
     assert client.get(f"/submissions/{sid3}").json()["status"] == "published"
     log("submit-3-published", "Gate 2 edit loop completed; published")
 
@@ -244,8 +266,8 @@ def main():
     stats = client.get("/stats").json()
     log("stats", json.dumps(stats))
     audit = client.get("/audit/export").json()
-    (BASE / "data" / "audit_export.json").write_text(json.dumps(audit, indent=2))
-    log("audit", f"{len(audit['decisions'])} decisions exported to data/audit_export.json")
+    (OUT / "audit_export.json").write_text(json.dumps(audit, indent=2))
+    log("audit", f"{len(audit['decisions'])} decisions exported to tests/output/audit_export.json")
 
     total_secs = time.time() - t0
 
@@ -253,7 +275,7 @@ def main():
     lines = [
         "# Week 1 Prototype — End-to-End Test Report",
         "",
-        f"Run: 16 Dec 2026 · Total wall time: {total_secs:.1f}s · Badge+sign+register: {sign_secs:.1f}s",
+        f"Run: {date.today():%d %b %Y} · Total wall time: {total_secs:.1f}s · Badge+sign+register: {sign_secs:.1f}s",
         "",
         "## Scenario results",
         "",
@@ -283,14 +305,14 @@ def main():
         "",
         "## Disclosures",
         "",
-        "- Review durations in this test are simulated (decisions backdated to plausible human review times: 200–510s) so median review time is meaningful; the API itself computes review time from real timestamps in live use.",
+        "- Review durations in this test are simulated (200–510s). In use, the API counts from when the reviewer opens the video to the decision. That is time since opening, not proof of watching.",
         "- C2PA signing uses the CAI test certificate: signatures validate as Valid (intact) but not Trusted. Trusted status requires conformance + trust-list cert — see CONFORMANCE_CHECKLIST.md.",
         "- WhatsApp simulation = 480p re-encode at 400 kbps with metadata stripped; real WhatsApp behaviour varies by client/version and must be measured on real forwards in Phase 0.",
-        "- Fingerprint thresholds (approved ≤6, similar ≤14 median Hamming distance) are calibrated on this small test set only; the 100-video adversarial benchmark in Weeks 9–10 must re-calibrate them.",
+        "- Fingerprint thresholds (approved ≤6, similar ≤14 median Hamming distance) are set on a few made-up videos only; the 100-video adversarial benchmark in Weeks 9–10 must re-calibrate them.",
         "- Yoruba badge line is a placeholder pending native-speaker review.",
     ]
-    (BASE / "TEST_REPORT.md").write_text("\n".join(lines) + "\n")
-    print("\nWrote TEST_REPORT.md")
+    (OUT / "TEST_REPORT.md").write_text("\n".join(lines) + "\n")
+    print("\nWrote tests/output/TEST_REPORT.md")
     print(json.dumps(stats, indent=2))
 
 

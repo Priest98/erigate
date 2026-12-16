@@ -48,6 +48,12 @@ CREATE TABLE IF NOT EXISTS decisions (
     decided_at REAL NOT NULL,
     review_seconds REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS review_opens (
+    submission_id TEXT NOT NULL REFERENCES submissions(id),
+    gate INTEGER NOT NULL CHECK (gate IN (1,2)),
+    reviewer_id TEXT NOT NULL,
+    opened_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS registry (
     id TEXT PRIMARY KEY,
     submission_id TEXT NOT NULL REFERENCES submissions(id),
@@ -113,27 +119,38 @@ def set_status(conn, sid: str, status: str):
     conn.commit()
 
 
-def gate_entered_at(conn, sid: str, gate: int) -> float:
-    """When the submission entered this gate (for review-time computation)."""
-    sub = get_submission(conn, sid)
-    if gate == 1:
-        # last creator (re)submission time: creation or last edit_request at gate 1
-        row = conn.execute(
-            "SELECT MAX(decided_at) AS t FROM decisions WHERE submission_id=? AND gate=1",
-            (sid,)).fetchone()
-        return row["t"] or sub["created_at"]
+def record_open(conn, *, submission_id: str, gate: int, reviewer_id: str,
+                opened_at: float | None = None) -> None:
+    """Log that a reviewer opened the video. Review time is counted from here."""
+    conn.execute(
+        "INSERT INTO review_opens (submission_id, gate, reviewer_id, opened_at) VALUES (?,?,?,?)",
+        (submission_id, gate, reviewer_id, opened_at if opened_at is not None else now()))
+    conn.commit()
+
+
+def review_opened_at(conn, sid: str, gate: int, reviewer_id: str) -> float | None:
+    """When this reviewer first opened the video in the current review round.
+
+    updated_at is set each time the submission changes status, so it marks the
+    start of the round. Opens from an earlier round (an older cut of the video)
+    do not count. First open is used because video players request a file in
+    several parts, and each part would otherwise restart the clock.
+    """
     row = conn.execute(
-        "SELECT MAX(decided_at) AS t FROM decisions WHERE submission_id=? AND gate=1 AND decision='approve'",
-        (sid,)).fetchone()
-    return row["t"] or sub["created_at"]
+        "SELECT MIN(o.opened_at) AS t FROM review_opens o JOIN submissions s ON s.id=o.submission_id"
+        " WHERE o.submission_id=? AND o.gate=? AND o.reviewer_id=? AND o.opened_at>=s.updated_at",
+        (sid, gate, reviewer_id)).fetchone()
+    return row["t"]
 
 
 def record_decision(conn, *, submission_id, gate, approver_id, approver_name, approver_role,
                     decision, notes="", source=None, version=None, uncertainty=None,
                     decided_at: float | None = None) -> dict:
     decided_at = decided_at if decided_at is not None else now()
-    entered = gate_entered_at(conn, submission_id, gate)
-    review_seconds = max(0.0, decided_at - entered)
+    opened = review_opened_at(conn, submission_id, gate, approver_id)
+    if opened is None:
+        raise ValueError("reviewer has not opened the video in this round")
+    review_seconds = max(0.0, decided_at - opened)
     did = new_id("dec")
     conn.execute(
         "INSERT INTO decisions (id, submission_id, gate, approver_id, approver_name, approver_role,"
