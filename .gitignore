@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+
+# Private keys, videos and approval records must never be committed
+certs/
+data/
+media/
+*.pem
+*.key
+
+tools/
+tests/output/

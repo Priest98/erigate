@@ -6,11 +6,12 @@ Approach (adopted, documented): multi-frame 64-bit DCT pHash.
     low-frequency coefficients -> bit = coeff > median. 64-bit hash.
   * A video fingerprint = list of per-frame hashes.
   * Matching: for each query frame hash, min Hamming distance to the entry's
-    frame hashes; score = median of those minima. Tiered verdicts:
-        score <= 6   -> "approved original"
-        score <= 14  -> "similar but changed"
-        otherwise    -> "not in registry"
-    (Thresholds calibrated in tests/run_e2e.py; see TEST_REPORT.md.)
+    frame hashes; score = median of those minima.
+        score <= 6   -> close match
+        score <= 14  -> loose match
+        otherwise    -> not in registry
+  * A match here only finds WHICH approved video a copy looks like. It never
+    decides that a copy is unchanged; app/compare.py checks that.
 
 Why not ISCC in v0.1: ISCC is the standards-aligned choice (only open
 fingerprint on C2PA's soft-binding list) and is the production target.
@@ -120,7 +121,7 @@ def match_score(query: dict[str, list[int]], entry: dict[str, list[int]]) -> tup
     Returns (score, pairing). Pairings: "full-full" (same framing),
     "cross-crop" (one side is a center-cropped version of the other).
     A cross-crop match means the framing changed — the badge itself may
-    have been cropped out — so it can never be "approved original".
+    have been cropped out — so it can never be a close match.
     """
     full_full = _score_lists(query.get("full", []), entry.get("full", []))
     cross = min(
@@ -132,12 +133,12 @@ def match_score(query: dict[str, list[int]], entry: dict[str, list[int]]) -> tup
     return cross, "cross-crop"
 
 
-def verdict_for_score(score: float, pairing: str = "full-full") -> str:
+def match_level(score: float, pairing: str = "full-full") -> str:
     if score <= APPROVED_MAX_DIST and pairing == "full-full":
-        return "approved original"
+        return "close"
     if score <= SIMILAR_MAX_DIST:
-        return "similar but changed"
-    return "not in registry"
+        return "loose"
+    return "none"
 
 
 def to_hex(hashes: dict[str, list[int]]) -> dict[str, list[str]]:

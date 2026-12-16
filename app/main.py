@@ -15,6 +15,7 @@ Endpoints:
   POST /submissions                      create submission (multipart video)
   GET  /submissions?status=              list
   GET  /submissions/{id}                 detail + decisions
+  GET  /submissions/{id}/video           reviewer opens the video (starts review time)
   POST /submissions/{id}/gate1           Gate 1 decision
   POST /submissions/{id}/gate2           Gate 2 decision (signs on approve)
   POST /submissions/{id}/resubmit        creator resubmits after edit_request
@@ -26,6 +27,7 @@ Endpoints:
   GET  /                                 minimal HTML dashboard
 """
 import hashlib
+import logging
 import secrets
 import shutil
 import statistics
@@ -33,15 +35,17 @@ import string
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse
+from PIL import Image
 
 from . import badge as badge_mod
-from . import db, fingerprint, signing
+from . import compare, db, fingerprint, signing
 
 BASE = Path(__file__).resolve().parent.parent
 MEDIA = BASE / "media"
 MEDIA.mkdir(parents=True, exist_ok=True)
 
+log = logging.getLogger("erigate")
 app = FastAPI(title="ApprovalGate prototype", version="0.1.0")
 
 
@@ -93,19 +97,49 @@ def get_submission(sid: str):
     return sub
 
 
+def _check_reviewer(conn, sub: dict, gate: int, reviewer_id: str):
+    """Right gate, and nobody reviews twice: creator, expert and editor must differ."""
+    expected = "pending_gate1" if gate == 1 else "pending_gate2"
+    if sub["status"] != expected:
+        raise HTTPException(409, f"submission is '{sub['status']}', not awaiting gate {gate}")
+    if reviewer_id == sub["creator_id"]:
+        raise HTTPException(403, "creator cannot approve their own submission (separation of duties)")
+    if gate == 2:
+        first = db.latest_approval(conn, sub["id"], 1)
+        if first is None:
+            raise HTTPException(409, "no Gate 1 approval on record")
+        if reviewer_id == first["approver_id"]:
+            raise HTTPException(403, "Gate 2 needs a different person from Gate 1 (two-person rule)")
+
+
+@app.get("/submissions/{sid}/video")
+def open_for_review(sid: str, x_user_id: str = Header(...), x_role: str = Header(...)):
+    _require_role(x_role, {"gate1", "gate2"})
+    conn = _conn()
+    sub = db.get_submission(conn, sid)
+    if not sub:
+        raise HTTPException(404, "submission not found")
+    gate = 1 if x_role == "gate1" else 2
+    _check_reviewer(conn, sub, gate, x_user_id)
+    db.record_open(conn, submission_id=sid, gate=gate, reviewer_id=x_user_id)
+    return FileResponse(sub["original_path"], media_type="video/mp4")
+
+
 def _gate_decision(sid: str, gate: int, body: dict, x_user_id, x_user_name, x_role):
     conn = _conn()
     sub = db.get_submission(conn, sid)
     if not sub:
         raise HTTPException(404, "submission not found")
-    expected = "pending_gate1" if gate == 1 else "pending_gate2"
-    if sub["status"] != expected:
-        raise HTTPException(409, f"submission is '{sub['status']}', not awaiting gate {gate}")
-    if x_user_id == sub["creator_id"]:
-        raise HTTPException(403, "creator cannot approve their own submission (separation of duties)")
+    _check_reviewer(conn, sub, gate, x_user_id)
     decision = body.get("decision")
     if decision not in {"approve", "edit_request", "reject"}:
         raise HTTPException(422, "decision must be approve|edit_request|reject")
+    try:
+        x_user_name = badge_mod.clean_name(x_user_name)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if db.review_opened_at(conn, sid, gate, x_user_id) is None:
+        raise HTTPException(409, f"open the video first: GET /submissions/{sid}/video")
     rec = db.record_decision(
         conn, submission_id=sid, gate=gate, approver_id=x_user_id,
         approver_name=x_user_name, approver_role=x_role, decision=decision,
@@ -235,42 +269,83 @@ def registry_lookup(verify_code: str):
     return entry
 
 
+VERDICTS = {
+    "approved original": "This is the exact approved file.",
+    "matches approved video": "We found no change to the picture or sound. Small changes can be missed, "
+                              "so compare it with the original.",
+    "similar, not confirmed": "This looks like an approved video, but we could not confirm it is unchanged. "
+                              "Do not rely on it.",
+    "similar but changed": "This looks like an approved video, but it was changed. Do not rely on it.",
+    "not in registry": "We do not know this video.",
+}
+IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _find_match(path: Path, entries: list[dict]) -> dict:
+    """Compare an uploaded file with the registry. Unclear cases never pass."""
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    for entry in entries:
+        if entry["sha256"] == sha:
+            return {"verdict": "approved original", "entry": entry, "match_score": 0.0, "reasons": []}
+
+    is_image = path.suffix.lower() in IMAGE_TYPES
+    if is_image:
+        with Image.open(path) as im:
+            query = {"full": [fingerprint.phash_image(im)],
+                     "crop70": [fingerprint.phash_image(fingerprint._center_crop(im))]}
+    else:
+        query = fingerprint.extract_frame_hashes(str(path))
+    scored = sorted(
+        ((*fingerprint.match_score(query, fingerprint.from_hex(e["frame_hashes"])), e) for e in entries),
+        key=lambda m: m[0])
+    matches = [(score, fingerprint.match_level(score, pairing), e) for score, pairing, e in scored]
+    matches = [m for m in matches if m[1] != "none"]
+    if not matches:
+        return {"verdict": "not in registry", "entry": None,
+                "match_score": scored[0][0] if scored else None, "reasons": []}
+
+    score, level, entry = matches[0]
+    result = {"verdict": "similar but changed", "entry": entry, "match_score": score,
+              "reasons": ["picture cropped or changed"]}
+    if is_image:
+        if level == "close":
+            result |= {"verdict": "similar, not confirmed",
+                       "reasons": ["one picture cannot show that the whole video is unchanged"]}
+        return result
+    # Videos made from one template look alike, so try each close match.
+    outcomes = []
+    for score, level, entry in matches[:5]:
+        if level != "close":
+            continue
+        try:
+            state, reasons = compare.compare(str(path), entry["signed_path"])
+        except Exception:
+            log.exception("comparison failed")
+            state, reasons = "unsure", ["could not compare with the approved video"]
+        verdict = {"no change found": "matches approved video", "unsure": "similar, not confirmed",
+                   "changed": "similar but changed"}[state]
+        outcomes.append({"verdict": verdict, "entry": entry, "match_score": score, "reasons": reasons})
+    order = list(VERDICTS)
+    return min(outcomes, key=lambda o: order.index(o["verdict"])) if outcomes else result
+
+
 @app.post("/verify")
-async def verify(file: UploadFile = File(...)):
-    conn = _conn()
+def verify(file: UploadFile = File(...)):
     tmp = MEDIA / f"verify_{secrets.token_hex(6)}_{Path(file.filename).name}"
-    with tmp.open("wb") as f:
-        shutil.copyfileobj(file.file, f)
     try:
-        if tmp.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
-            from PIL import Image as _Img
-            with _Img.open(tmp) as _im:
-                query = {"full": [fingerprint.phash_image(_im)],
-                         "crop70": [fingerprint.phash_image(fingerprint._center_crop(_im))]}
-            kind = "image"
-        else:
-            query = fingerprint.extract_frame_hashes(str(tmp))
-            kind = "video"
-        best = None
-        for entry in db.registry_entries(conn):
-            score, pairing = fingerprint.match_score(query, fingerprint.from_hex(entry["frame_hashes"]))
-            if best is None or score < best[0]:
-                best = (score, pairing, entry)
-        c2pa = signing.validate_video(str(tmp)) if kind == "video" else {"validation_state": "n/a (image)"}
-        if best is None:
-            return {"verdict": "not in registry", "match_score": None, "c2pa": c2pa}
-        score, pairing, entry = best
-        verdict = fingerprint.verdict_for_score(score, pairing)
-        result = {"verdict": verdict, "match_score": score, "match_pairing": pairing,
-                  "input_kind": kind, "c2pa": c2pa}
-        if verdict != "not in registry":
-            result["registry_entry"] = {
-                "verify_code": entry["verify_code"],
-                "gate1_approver": entry["gate1_approver"],
-                "gate2_approver": entry["gate2_approver"],
-                "badge_text": entry["badge_text"],
-                "registered_at": entry["registered_at"],
-            }
+        with tmp.open("wb") as f:
+            shutil.copyfileobj(file.file, f)
+        is_image = tmp.suffix.lower() in IMAGE_TYPES
+        match = _find_match(tmp, db.registry_entries(_conn()))
+        entry = match["entry"]
+        result = {"verdict": match["verdict"], "message": VERDICTS[match["verdict"]],
+                  "reasons": match["reasons"], "match_score": match["match_score"],
+                  "input_kind": "image" if is_image else "video",
+                  "c2pa": {"validation_state": "n/a (image)"} if is_image
+                  else signing.validate_video(str(tmp))}
+        if entry:
+            result["registry_entry"] = {k: entry[k] for k in (
+                "verify_code", "gate1_approver", "gate2_approver", "badge_text", "registered_at")}
         return result
     finally:
         tmp.unlink(missing_ok=True)
