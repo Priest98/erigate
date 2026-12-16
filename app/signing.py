@@ -21,14 +21,18 @@ Manifest contents:
     preserved in the chain rather than overwritten.
 """
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 from c2pa import Builder, C2paSignerInfo, C2paSigningAlg, Reader, Signer
 
 BASE = Path(__file__).resolve().parent.parent
-CERT_CHAIN = BASE / "certs" / "es256.pub"
-PRIVATE_KEY = BASE / "certs" / "es256.pem"
+# Cert paths default to the bundled CAI test certificate; override via
+# environment for a locally generated throwaway cert (see
+# tests/make_fixtures.py) or a future conformance trust-list cert.
+CERT_CHAIN = Path(os.environ.get("ERIGATE_CERT_CHAIN", BASE / "certs" / "es256.pub"))
+PRIVATE_KEY = Path(os.environ.get("ERIGATE_PRIVATE_KEY", BASE / "certs" / "es256.pem"))
 
 CLAIM_GENERATOR = "approvalgate-prototype/0.1.0"
 

@@ -84,6 +84,35 @@ Full automated test (3 submissions, adversarial transforms, stats):
 tools/c2patool/c2patool media/signed_<id>.mp4   # independent validation
 ```
 
+## Running the tests
+
+From a fresh clone, everything the suite needs is generated locally —
+no committed secrets, no private media (requires `ffmpeg` and
+`openssl` on PATH):
+
+```bash
+make setup      # create .venv and install requirements
+make test       # generate fixtures, then run the end-to-end suite
+```
+
+Or step by step:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python tests/make_fixtures.py   # synthetic videos -> media/fixtures/;
+                                          # throwaway ES256 test cert -> certs/local/
+                                          # (only if certs/es256.pem is absent)
+.venv/bin/python tests/run_e2e.py         # writes TEST_REPORT.md
+```
+
+`tests/run_e2e.py` prefers the original reel videos when present and
+falls back to the synthetic fixtures in `media/fixtures/` otherwise.
+If `certs/es256.pem` is absent (fresh clone), `make_fixtures.py`
+generates a throwaway test certificate under `certs/local/`; point the
+signer at it with `ERIGATE_CERT_CHAIN` / `ERIGATE_PRIVATE_KEY`
+(see `app/signing.py`). Test certificates produce signatures that
+validate as Valid, never Trusted.
+
 ## Test results (16 Dec 2026 — see TEST_REPORT.md)
 
 - Dual-gate flow incl. edit loops and a Gate 1 rejection: **pass**
@@ -125,6 +154,11 @@ tools/c2patool/c2patool media/signed_<id>.mp4   # independent validation
   tiered verdicts, never "always verifiable". The Weeks 9–10 100-video
   benchmark must recalibrate thresholds (currently approved ≤6,
   similar ≤14 median Hamming distance).
+- **Perceptual matching limits:** pHash matching can pass small
+  content edits (e.g. a changed number in on-screen text or different
+  audio) as "approved original". Content-level verification (OCR/ASR
+  comparison against the approved script) is future work; until then,
+  registry verdicts are advisory, not proof that content is unchanged.
 - **WhatsApp simulation** is an ffmpeg approximation (480p/400 kbps,
   metadata stripped); real client behaviour varies and must be measured
   on real forwards.
@@ -141,6 +175,9 @@ app/signing.py     C2PA manifest + signing + validation (c2pa-python)
 app/badge.py       ffmpeg burned-in badge
 app/fingerprint.py pHash fingerprinting + tiered matching
 tests/run_e2e.py   end-to-end test -> TEST_REPORT.md
+tests/make_fixtures.py  synthetic test videos + throwaway test cert
+Makefile           setup / fixtures / test / run targets
+LICENSE            Apache License 2.0
 certs/             CAI test certificate (FOR TESTING_ONLY)
 tools/c2patool/    official CAI CLI v0.29.1 (independent validation)
 data/              SQLite DB, audit export, c2patool validation JSON
@@ -148,6 +185,11 @@ media/             originals, badged + signed outputs, adversarial copies
 CONFORMANCE_CHECKLIST.md  path from test cert to Trusted signing
 TEST_REPORT.md     test evidence
 ```
+
+## Licence
+
+Apache License 2.0 — see [LICENSE](LICENSE). Copyright 2026
+Abdulrasaq Adam Olayinka and EriGate contributors.
 
 ## Conformance next steps (summary)
 

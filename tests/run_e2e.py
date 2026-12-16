@@ -38,6 +38,20 @@ from app.main import app
 BASE = Path(__file__).resolve().parent.parent
 MEDIA = BASE / "media"
 REELS = Path.home() / "workspace" / "reel-skills-batch-20"
+FIXTURES = MEDIA / "fixtures"
+
+
+def fixture_or_reel(fixture_name: str, reel_name: str) -> Path:
+    """Prefer the original reel when present (Adam's workspace); fall back
+    to the synthetic fixture so a fresh clone can run the suite
+    (generate fixtures with tests/make_fixtures.py)."""
+    reel = REELS / reel_name
+    if reel.exists():
+        return reel
+    fixture = FIXTURES / fixture_name
+    assert fixture.exists(), (
+        f"{fixture} missing — run: .venv/bin/python tests/make_fixtures.py")
+    return fixture
 
 CREATOR = {"X-User-Id": "creator-adam", "X-User-Name": "Adam Olayinka (creator)", "X-Role": "creator"}
 GATE1 = {"X-User-Id": "gate1-agronomist", "X-User-Name": "Dr. Test Agronomist", "X-Role": "gate1"}
@@ -90,9 +104,8 @@ def main():
         db.DB_PATH.unlink()
     client = TestClient(app)
 
-    soil_video = REELS / "03-chalkboard-soil-layers.mp4"
-    other_video = REELS / "19-line-graph-consistency.mp4"
-    assert soil_video.exists(), soil_video
+    soil_video = fixture_or_reel("soil.mp4", "03-chalkboard-soil-layers.mp4")
+    other_video = fixture_or_reel("other.mp4", "19-line-graph-consistency.mp4")
 
     # --- Submission 1: edit -> resubmit -> approve -> approve -> publish
     t0 = time.time()
@@ -217,7 +230,7 @@ def main():
     checks.append(("center-crop 70% + re-encode", v))
     log("verify-cropped", f"verdict={v['verdict']} score={v['match_score']}")
 
-    unrelated = REELS / "07-kinetic-quote-small-steps.mp4"
+    unrelated = fixture_or_reel("unrelated.mp4", "07-kinetic-quote-small-steps.mp4")
     v = verify(unrelated, "video/mp4")
     checks.append(("unrelated video", v))
     log("verify-unrelated", f"verdict={v['verdict']} score={v['match_score']}")

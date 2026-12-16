@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EriGate — Did a real person check this video?</title>
-<meta name="description" content="Check if a real person approved a video before it was shared. Type the code on the video. Get a clear answer in seconds.">
+<meta name="description" content="Demo: check if a real person approved a video before it was shared. Type the code on the video. Get a clear answer in seconds.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +39,9 @@ p{margin:0 0 14px;max-width:60ch}
 .lede{font-size:22px;color:var(--muted)}
 .check{background:var(--soft);border:1px solid var(--line);border-radius:16px;
   padding:24px 20px;margin-top:26px}
+.demo-tag{display:inline-block;vertical-align:middle;background:var(--amber);color:#fff;
+  font-size:15px;font-weight:700;border-radius:999px;padding:4px 12px;margin-left:8px}
+.demo-note{font-size:17px;color:var(--muted);margin:0 0 16px}
 .check label{display:block;font-weight:700;font-size:20px;margin-bottom:6px}
 .check .help{color:var(--muted);font-size:17px;margin:0 0 14px}
 .check input{width:100%;min-height:60px;padding:12px 16px;font-size:22px;
@@ -109,10 +112,11 @@ footer a{color:var(--green-dark);display:inline-block;padding:10px 4px}
 <p class="lede">Many videos today are made by AI. EriGate tells you if a real person checked a video before it was shared.</p>
 
 <section class="check" aria-labelledby="check-heading">
-  <h2 id="check-heading">Check a video now</h2>
+  <h2 id="check-heading">Check a video now <span class="demo-tag">Demo</span></h2>
+  <p class="demo-note">This is a demo check page. It checks one test code today, so you can see how checking will work. Public checking opens with the pilot.</p>
   <form id="check-form" novalidate>
     <label for="code">Type the code on the video</label>
-    <p class="help" id="code-help">You will find the code on the green badge on the video. It looks like this: AG-DO286X</p>
+    <p class="help" id="code-help">You will find the code on the green badge on the video. The demo code looks like this: AG-DO286X</p>
     <input id="code" name="code" type="text" inputmode="text" autocomplete="off"
       autocapitalize="characters" spellcheck="false" placeholder="AG-…"
       aria-describedby="code-help code-error" translate="no">
@@ -149,20 +153,20 @@ footer a{color:var(--green-dark);display:inline-block;padding:10px 4px}
       <span class="step-num" aria-hidden="true">3</span>
       <div>
         <h3>The video gets a badge</h3>
-        <p>The badge says who checked the video. It also has a code. Anyone can type the code here and check. The badge stays on the video, even on WhatsApp.</p>
+        <p>The badge says who checked the video. It also has a code. Anyone can type the code here and check. The badge is part of the picture, so it stays on the video when the video is forwarded.</p>
       </div>
     </li>
   </ol>
 </section>
 
 <section aria-labelledby="proof-heading">
-  <h2 id="proof-heading">We tested it. It works.</h2>
+  <h2 id="proof-heading">We tested it. Here is what happened.</h2>
   <ul class="facts">
-    <li><strong>Test 1:</strong> We sent a checked video through WhatsApp rules. The check still said: <strong>yes, a real person checked it.</strong></li>
-    <li><strong>Test 2:</strong> We cut the video and changed it. The check said: <strong>be careful, this video was changed.</strong></li>
-    <li><strong>Test 3:</strong> The person who made a video tried to approve it alone. The system said <strong>no.</strong></li>
+    <li><strong>Test 1:</strong> We simulated WhatsApp-style forwarding: we compressed a checked test video and removed its hidden data. The check still recognised it as the approved test video.</li>
+    <li><strong>Test 2:</strong> We cropped the test video to its centre 70% and re-encoded it. The check said: <strong>be careful, this video was changed.</strong></li>
+    <li><strong>Test 3:</strong> The person who made a test video tried to approve it alone. The system said <strong>no.</strong></li>
   </ul>
-  <p class="note">Full test report is public in the code repository. One honest limit: signatures are “valid” today, not yet “trusted”. Trusted status needs one more official step, and it is in progress.</p>
+  <p class="note">These were tests with test users, not real farmers or real approvers. The full test report is public in the code repository. Honest limits: signatures are “valid” today, not yet “trusted” — trusted status needs one more official step, and it is in progress. Fingerprint matching can miss small content edits, so a match is a guide, not a guarantee.</p>
 </section>
 
 <section aria-labelledby="builders-heading">
@@ -182,11 +186,11 @@ footer a{color:var(--green-dark);display:inline-block;padding:10px 4px}
 (function(){
   var registry = {
     "AG-DO286X": {
-      stamp: "Yes — checked",
+      stamp: "Demo — checked in testing",
       tone: "",
-      big: "Yes. A real person checked this video.",
-      text: "Two people checked it before it was shared: an expert checked the facts, and an editor checked the video.",
-      meta: "Test video, December 2026 · Proof in the video file: valid"
+      big: "Demo record. This test video was checked in testing.",
+      text: "In our test, two test users checked it before it was shared: Dr. Test Agronomist (a test user, not a real approver) checked the facts at gate 1, and a test editor checked the video at gate 2.",
+      meta: "Demo record · Test video, December 2026 · Gate 1: Dr. Test Agronomist (test user) · Gate 2: Test Editor (test user) · Proof in the video file: valid signature, test certificate"
     }
   };
   var form = document.getElementById("check-form");
@@ -253,7 +257,7 @@ footer a{color:var(--green-dark);display:inline-block;padding:10px 4px}
           tone: "red",
           big: "We do not know this video.",
           text: "No checked video has this code. Please check the code on the badge and try again. If the code is right, be careful with this video.",
-          meta: "Public checking opens with the pilot. This page checks test codes today."
+          meta: "Demo check page: this page checks one test code today. Public checking opens with the pilot."
         });
       }
     }, reduced ? 60 : 450);
