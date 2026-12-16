@@ -1,4 +1,4 @@
-# ApprovalGate — Week 1 Prototype
+# EriGate — Week 1 Prototype
 
 Approval-first provenance for AI-made videos: dual human approval before
 publishing, C2PA signing at approval, burned-in badge, and a fingerprint

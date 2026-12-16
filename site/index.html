@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EriGate — Who approved this video?</title>
+<meta name="description" content="EriGate is an approval-first provenance toolkit for AI-made media: two named humans approve before publishing, the approval is signed into the file, and anyone can verify it after WhatsApp forwarding.">
+<style>
+:root{--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#9da7b3;--accent:#C6FF3D;--border:#30363d}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.wrap{max-width:880px;margin:0 auto;padding:48px 20px 64px}
+.badge{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:4px 14px;font-size:13px;letter-spacing:.04em}
+h1{font-size:42px;line-height:1.15;margin:20px 0 12px}h1 .a{color:var(--accent)}
+.lede{font-size:19px;color:var(--muted);max-width:680px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:36px 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.num{color:var(--accent);font-weight:700}
+section{margin:40px 0}h2{font-size:26px;margin-bottom:10px}
+p{color:var(--muted)}p strong{color:var(--text)}
+.verify{background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:20px;font-size:16px}
+footer{border-top:1px solid var(--border);margin-top:56px;padding-top:20px;color:var(--muted);font-size:14px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<span class="badge">AI-made media, human-approved</span>
+<h1>Who approved <span class="a">this video?</span></h1>
+<p class="lede">EriGate answers that question. Before an AI-made video is published, two named humans must approve it. Their approval is signed into the file and burned onto the picture, so anyone can check it — even after the video has been forwarded on WhatsApp.</p>
+
+<div class="grid">
+<div class="card"><h3><span class="num">1.</span> Two gates, two people</h3><p>A subject expert checks the facts and records the source and uncertainty. An editor checks the video itself. The creator can never approve their own work.</p></div>
+<div class="card"><h3><span class="num">2.</span> Signed at approval</h3><p>At the second approval, a C2PA content credential is signed into the file naming both approvers, and a visible badge is burned in: “AI-made — Approved by [name]”.</p></div>
+<div class="card"><h3><span class="num">3.</span> Survives forwarding</h3><p>WhatsApp strips file metadata. The burned-in badge and a fingerprint registry survive, so a forwarded copy can still be matched to its approved original.</p></div>
+</div>
+
+<section>
+<h2>Why</h2>
+<p>AI can now produce a convincing farming, health or news video in minutes. The hard question is no longer “was this made by AI?” but <strong>“who checked it, and can I verify that?”</strong> EriGate builds the approval layer that signing standards assume but do not provide: who may approve, what they saw, what they changed, and how a viewer checks it later.</p>
+</section>
+
+<section>
+<h2>Status</h2>
+<p><strong>Week 1 prototype built and tested (December 2026).</strong> The dual-gate workflow, C2PA signing at approval, burned-in badge and fingerprint registry are working: a test video passed independent signature validation, and the registry still recognised the approved original after a WhatsApp-style re-encode with metadata stripped. Current phase: a 90-day test of whether approval-first provenance works for real creators and extension teams, starting with agricultural explainers in Kwara State, Nigeria.</p>
+</section>
+
+<section>
+<h2>Check a video</h2>
+<div class="verify">Every EriGate-approved video carries a short verify code on its badge. Enter the code or upload the file and EriGate reports one of three verdicts: <strong>approved original</strong>, <strong>similar but changed</strong>, or <strong>not in registry</strong>. The public verification page opens with the pilot.</div>
+</section>
+
+<section>
+<h2>Open source</h2>
+<p>EriGate is open source. The prototype, test report and conformance checklist are in the project repository. It adopts existing standards — C2PA signing and perceptual fingerprinting — and builds only the missing approval layer.</p>
+</section>
+
+<footer>
+<p>EriGate — from Yoruba <em>Ẹ̀rí</em>, evidence or witness. Built in Ilorin, Nigeria. Contact: founder@oyinca.com</p>
+</footer>
+</div>
+</body>
+</html>
