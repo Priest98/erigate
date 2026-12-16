@@ -81,21 +81,27 @@ def extract_frame_hashes(video_path: str, frame_count: int = FRAME_COUNT) -> dic
     crop-and-repost transform (a cropped copy's full-frame hash matches
     the registered crop-variant hash). Production would use ISCC +
     descriptor embeddings for the same purpose.
+
+    Speed: one sequential ffmpeg pass at 160px wide (pHash only needs
+    32x32), instead of one full-resolution seek per frame. On slow
+    free-tier CPUs the old version took ~10x longer and timed out.
     """
     duration = _probe_duration(video_path)
     full: list[int] = []
     crop: list[int] = []
+    fps = frame_count / max(duration, 0.1)
     with tempfile.TemporaryDirectory() as td:
-        for i in range(frame_count):
-            t = duration * (i + 0.5) / frame_count
-            frame = Path(td) / f"f{i}.png"
-            subprocess.run(
-                ["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", video_path,
-                 "-frames:v", "1", str(frame)],
-                check=True, capture_output=True)
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", video_path,
+             "-vf", f"fps={fps:.6f},scale=160:-2:flags=area",
+             "-frames:v", str(frame_count), str(Path(td) / "f%02d.png")],
+            check=True, capture_output=True)
+        for frame in sorted(Path(td).glob("f*.png")):
             with Image.open(frame) as img:
                 full.append(phash_image(img))
                 crop.append(phash_image(_center_crop(img)))
+    if not full:
+        raise ValueError(f"no frames could be read from {video_path}")
     return {"full": full, "crop70": crop}
 
 

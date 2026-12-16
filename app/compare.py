@@ -23,7 +23,7 @@ import numpy as np
 
 WIDTH = 360              # frames are compared at this width, in grey
 QUERY_FPS = 2            # how often the copy is sampled
-REF_FPS = 10             # denser, so small timing shifts still line up
+REF_FPS = 6              # denser, so small timing shifts still line up
 TILE = 12                # size of the patches compared, in pixels
 PICTURE_OK = 18.0        # worst patch difference (0-255): up to here, no change
 PICTURE_CHANGED = 30.0   # above this, changed; in between, unsure
@@ -69,28 +69,53 @@ def _worst_patch(a: np.ndarray, b: np.ndarray) -> float:
     return float(diff[:h, :w].reshape(h // TILE, TILE, w // TILE, TILE).mean(axis=(1, 3)).max())
 
 
+_REF_CACHE: dict[tuple[str, int, int], list[np.ndarray]] = {}
+
+
+def _ref_frames(approved: str, height: int) -> list[np.ndarray]:
+    """Approved-video frames, cached: the same registry file is compared
+    against many uploads, and decoding it every time dominates on slow
+    free-tier CPUs. Keyed by path + mtime + height so a replaced file
+    is re-read."""
+    import os
+    key = (approved, os.stat(approved).st_mtime_ns, height)
+    if key not in _REF_CACHE:
+        if len(_REF_CACHE) > 4:
+            _REF_CACHE.clear()
+        _REF_CACHE[key] = list(_frames(approved, REF_FPS, height))
+    return _REF_CACHE[key]
+
+
 def picture_difference(copy: str, approved: str, height: int) -> tuple[float, float, int]:
     """(worst patch difference, second where it happens, frames compared)."""
     step = REF_FPS // QUERY_FPS
-    ref = _frames(approved, REF_FPS, height)
-    near: deque = deque()
-    read = 0
+    refs = _ref_frames(approved, height)
     worst = (0.0, 0.0)
     count = 0
     for i, frame in enumerate(_frames(copy, QUERY_FPS, height)):
         centre = i * step
-        while read <= centre + 2:
-            nxt = next(ref, None)
-            if nxt is None:
-                break
-            near.append((read, nxt))
-            read += 1
-        while len(near) > 1 and near[0][0] < centre - 2:
-            near.popleft()
-        score = min(_worst_patch(frame, r) for _, r in near)
+        near = refs[max(0, centre - 2):centre + 3]
+        if not near:
+            break
+        score = min(_worst_patch(frame, r) for r in near)
         worst = max(worst, (score, i / QUERY_FPS))
         count += 1
+        if worst[0] > PICTURE_CHANGED:
+            break  # verdict is already "changed"; stop decoding
     return (*worst, count)
+
+
+_SOUND_CACHE: dict[tuple[str, int], np.ndarray] = {}
+
+
+def _sound_map_cached(path: str) -> np.ndarray:
+    import os
+    key = (path, os.stat(path).st_mtime_ns)
+    if key not in _SOUND_CACHE:
+        if len(_SOUND_CACHE) > 4:
+            _SOUND_CACHE.clear()
+        _SOUND_CACHE[key] = _sound_map(path)
+    return _SOUND_CACHE[key]
 
 
 def _sound_map(path: str) -> np.ndarray:
@@ -109,7 +134,7 @@ def _sound_map(path: str) -> np.ndarray:
 
 def sound_similarity(copy: str, approved: str) -> tuple[float, float]:
     """(lowest similarity in any half second, second where it happens)."""
-    a, b = _sound_map(copy), _sound_map(approved)
+    a, b = _sound_map(copy), _sound_map_cached(approved)
     window, step = 25, 5
     if len(a) < window or len(b) < window:
         return (1.0, 0.0) if len(a) == len(b) == 0 else (0.0, 0.0)
@@ -128,6 +153,8 @@ def sound_similarity(copy: str, approved: str) -> tuple[float, float]:
             gap = np.abs(part - other).mean()
             best = max(best, 1 - gap / 12)
         worst = min(worst, (best, start / 50))
+        if worst[0] < SOUND_CHANGED:
+            break  # verdict is already "changed"
     return worst
 
 
