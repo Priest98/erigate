@@ -3,66 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EriGate — Who approved this video?</title>
-<meta name="description" content="EriGate is an approval-first provenance toolkit for AI-made media. Two named humans approve before publishing, the approval is signed into the file, and anyone can verify it after WhatsApp forwarding.">
-<meta name="theme-color" content="#EDF0EE">
+<title>EriGate — Did a real person check this video?</title>
+<meta name="description" content="Check if a real person approved a video before it was shared. Type the code on the video. Get a clear answer in seconds.">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light;
-  --paper:#EDF0EE; --surface:#FFFFFF; --ink:#17211C; --muted:#4C5A52;
-  --green:#0B6B3A; --green-dark:#084E2A; --amber:#B97A12; --red:#B3261E;
-  --line:#C9D2CC; --focus:#0B6B3A;
+  --bg:#FFFFFF; --soft:#F2F5F2; --ink:#14201A; --muted:#43534A;
+  --green:#0B6B3A; --green-dark:#084E2A; --amber:#9A6408; --red:#B3261E;
+  --line:#D8E0DA; --focus:#0B6B3A;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--paper);color:var(--ink);
+body{margin:0;background:var(--bg);color:var(--ink);
   font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  font-size:17px;line-height:1.6;-webkit-tap-highlight-color:rgba(11,107,58,.18)}
-.skip{position:absolute;left:16px;top:-64px;background:var(--ink);color:#fff;
-  padding:10px 16px;border-radius:6px;z-index:10;transition:top .15s ease}
+  font-size:20px;line-height:1.55;-webkit-tap-highlight-color:rgba(11,107,58,.18)}
+.skip{position:absolute;left:16px;top:-72px;background:var(--ink);color:#fff;
+  padding:12px 18px;border-radius:8px;z-index:10;transition:top .15s ease}
 .skip:focus{top:12px}
-.wrap{max-width:880px;margin:0 auto;padding:0 20px 72px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:20px 0;border-bottom:1px solid var(--line)}
-.wordmark{font-weight:700;font-size:22px;letter-spacing:-.01em}
+.wrap{max-width:680px;margin:0 auto;padding:0 20px 80px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.wordmark{font-weight:700;font-size:24px}
 .wordmark .gate{color:var(--green)}
-nav a{color:var(--ink);text-decoration:none;font-weight:500;padding:12px 6px;display:inline-block}
-nav a:hover{text-decoration:underline;text-underline-offset:4px}
-a{color:var(--green-dark)}
+header a{color:var(--green-dark);font-weight:600;padding:12px 6px;display:inline-block}
 a:focus-visible,button:focus-visible,input:focus-visible{
-  outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
-h1{font-size:clamp(34px,6vw,52px);line-height:1.12;letter-spacing:-.02em;
-  margin:44px 0 14px;text-wrap:balance;max-width:16ch}
-h2{font-size:26px;line-height:1.25;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
-h3{font-size:18px;margin:0 0 6px}
-p{margin:0 0 14px;max-width:68ch}
-.lede{font-size:19px;color:var(--muted);max-width:62ch}
-section{margin-top:52px}
-section[id],h1[id]{scroll-margin-top:24px}
-.verify{background:var(--surface);border:1px solid var(--line);border-radius:14px;
-  padding:24px;margin-top:28px}
-.verify label{display:block;font-weight:600;margin-bottom:8px}
-.verify .hint{color:var(--muted);font-size:15px;margin:0 0 14px}
-.verify-row{display:flex;gap:10px;flex-wrap:wrap}
-.verify input{flex:1 1 220px;min-width:0;min-height:48px;padding:10px 14px;font-size:17px;
-  font-family:"IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;
-  border:1.5px solid var(--muted);border-radius:8px;background:#fff;color:var(--ink)}
-.verify input[aria-invalid="true"]{border-color:var(--red)}
-button{min-height:48px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer;
-  background:var(--green);color:#fff;border:1.5px solid var(--green);border-radius:8px;
-  touch-action:manipulation;transition:background-color .15s ease,border-color .15s ease}
+  outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+h1{font-size:clamp(36px,9vw,54px);line-height:1.1;letter-spacing:-.02em;
+  margin:28px 0 12px;text-wrap:balance}
+h2{font-size:30px;line-height:1.2;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+p{margin:0 0 14px;max-width:60ch}
+.lede{font-size:22px;color:var(--muted)}
+.check{background:var(--soft);border:1px solid var(--line);border-radius:16px;
+  padding:24px 20px;margin-top:26px}
+.check label{display:block;font-weight:700;font-size:20px;margin-bottom:6px}
+.check .help{color:var(--muted);font-size:17px;margin:0 0 14px}
+.check input{width:100%;min-height:60px;padding:12px 16px;font-size:22px;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;
+  border:2px solid var(--muted);border-radius:10px;background:#fff;color:var(--ink)}
+.check input[aria-invalid="true"]{border-color:var(--red)}
+button{width:100%;min-height:60px;margin-top:12px;padding:14px 22px;font:inherit;
+  font-size:21px;font-weight:700;cursor:pointer;background:var(--green);color:#fff;
+  border:2px solid var(--green);border-radius:10px;touch-action:manipulation;
+  transition:background-color .15s ease,border-color .15s ease}
 button:hover{background:var(--green-dark);border-color:var(--green-dark)}
 button:active{transform:translateY(1px)}
 button[disabled]{opacity:.65;cursor:wait}
-.error{color:var(--red);font-weight:500;margin-top:10px}
-.verdict{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+.error{color:var(--red);font-weight:600;font-size:18px;margin-top:12px}
+.answer{margin-top:22px;border-top:2px solid var(--line);padding-top:22px}
 .stamp{display:inline-block;border:3px solid var(--green);color:var(--green);
-  border-radius:8px;padding:10px 18px;font-weight:700;font-size:20px;letter-spacing:.02em;
-  transform:rotate(-2deg)}
+  border-radius:10px;padding:12px 20px;font-weight:700;font-size:24px;transform:rotate(-2deg)}
 .stamp.amber{border-color:var(--amber);color:var(--amber)}
 .stamp.red{border-color:var(--red);color:var(--red)}
 @keyframes stamp-in{0%{transform:rotate(-2deg) scale(1.6);opacity:0}
@@ -70,38 +63,37 @@ button[disabled]{opacity:.65;cursor:wait}
   100%{transform:rotate(-2deg) scale(1);opacity:1}}
 .stamp.animate{animation:stamp-in .32s ease-out}
 @media (prefers-reduced-motion:reduce){.stamp.animate{animation:none}}
-.verdict p{margin-top:14px}
-.verdict .meta{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
-.demo-note{background:#F4F7F4;border:1px solid var(--line);border-radius:8px;
-  padding:12px 16px;font-size:15px;color:var(--muted);margin-top:16px}
-.demo-note code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
-.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
-.steps li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:18px 0;
+.answer .big{font-size:24px;font-weight:700;margin-top:16px}
+.answer .small{color:var(--muted);font-size:17px;font-variant-numeric:tabular-nums}
+.try{font-size:17px;color:var(--muted);margin-top:16px}
+.try-code{width:auto;min-height:48px;margin:4px 0 0;padding:8px 16px;font-size:17px;
+  background:#fff;color:var(--green-dark);border:2px solid var(--green)}
+.try-code:hover{background:var(--green);color:#fff}
+section{margin-top:56px}
+section[id]{scroll-margin-top:20px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:52px 1fr;gap:16px;padding:20px 0;
   border-top:1px solid var(--line)}
 .steps li:last-child{border-bottom:1px solid var(--line)}
-.step-num{width:36px;height:36px;border:2px solid var(--green);color:var(--green);
+.step-num{width:44px;height:44px;border:2.5px solid var(--green);color:var(--green);
   border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-weight:700;font-variant-numeric:tabular-nums}
+  font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.steps h3{font-size:21px;margin:2px 0 4px}
 .steps p{margin:0;color:var(--muted)}
-table{border-collapse:collapse;width:100%;margin-top:16px;font-variant-numeric:tabular-nums}
-caption{text-align:left;font-weight:600;padding-bottom:10px}
-th,td{border-bottom:1px solid var(--line);padding:10px 12px 10px 0;text-align:left;vertical-align:top}
-th{font-weight:600}
-td.result{font-weight:600}
-.caveat{font-size:15px;color:var(--muted);margin-top:12px}
-.repo-link{display:inline-flex;align-items:center;gap:8px;min-height:48px;
-  padding:10px 20px;border:1.5px solid var(--ink);border-radius:8px;color:var(--ink);
-  text-decoration:none;font-weight:600;background:var(--surface);
+.facts{list-style:none;margin:0;padding:0}
+.facts li{padding:16px 0;border-top:1px solid var(--line);font-size:19px}
+.facts li:last-child{border-bottom:1px solid var(--line)}
+.facts strong{font-variant-numeric:tabular-nums}
+.note{font-size:16px;color:var(--muted);margin-top:14px}
+.repo{display:block;text-align:center;min-height:60px;padding:16px 22px;margin-top:18px;
+  border:2px solid var(--ink);border-radius:10px;color:var(--ink);text-decoration:none;
+  font-weight:700;font-size:20px;background:#fff;
   transition:background-color .15s ease,color .15s ease}
-.repo-link:hover{background:var(--ink);color:#fff}
+.repo:hover{background:var(--ink);color:#fff}
 footer{border-top:1px solid var(--line);margin-top:64px;padding-top:22px;
-  color:var(--muted);font-size:15px}
-footer p{margin-bottom:8px}
-@media (max-width:560px){
-  .verify-row{flex-direction:column}
-  .verify-row button{width:100%}
-  th,td{padding-right:8px}
-}
+  color:var(--muted);font-size:16px}
+footer a{color:var(--green-dark);display:inline-block;padding:10px 4px}
+.nowrap{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -109,103 +101,80 @@ footer p{margin-bottom:8px}
 <div class="wrap">
 <header>
   <span class="wordmark" translate="no">Eri<span class="gate">Gate</span></span>
-  <nav aria-label="Page">
-    <a href="#verify">Verify a video</a>
-    <a href="#gates">How the gates work</a>
-    <a href="#tests">Test results</a>
-  </nav>
+  <a href="#how">How it works</a>
 </header>
 
 <main id="main">
-<h1>Who approved this video?</h1>
-<p class="lede">EriGate answers that question. Before an AI-made video is published, two named humans must approve it. Their approval is signed into the file and burned onto the picture, so anyone can check it — even after the video has been forwarded on WhatsApp.</p>
+<h1>Did a real person check this video?</h1>
+<p class="lede">Many videos today are made by AI. EriGate tells you if a real person checked a video before it was shared.</p>
 
-<section class="verify" id="verify" aria-labelledby="verify-heading">
-  <h2 id="verify-heading">Verify a video</h2>
-  <p class="hint">Type the verify code printed on the video’s badge. EriGate reports one of three verdicts: approved original, similar but changed, or not in registry.</p>
-  <form id="verify-form" novalidate>
-    <label for="verify-code">Verify code</label>
-    <div class="verify-row">
-      <input id="verify-code" name="verify-code" type="text" inputmode="text"
-        autocomplete="off" spellcheck="false" placeholder="AG-…"
-        aria-describedby="verify-error" translate="no">
-      <button type="submit" id="verify-button">Check this code</button>
-    </div>
-    <p class="error" id="verify-error" role="alert" hidden></p>
+<section class="check" aria-labelledby="check-heading">
+  <h2 id="check-heading">Check a video now</h2>
+  <form id="check-form" novalidate>
+    <label for="code">Type the code on the video</label>
+    <p class="help" id="code-help">You will find the code on the green badge on the video. It looks like this: AG-DO286X</p>
+    <input id="code" name="code" type="text" inputmode="text" autocomplete="off"
+      autocapitalize="characters" spellcheck="false" placeholder="AG-…"
+      aria-describedby="code-help code-error" translate="no">
+    <button type="submit" id="check-button">Check this video</button>
+    <p class="error" id="code-error" role="alert" hidden></p>
   </form>
-  <div class="verdict" id="verdict" aria-live="polite" hidden>
-    <span class="stamp" id="verdict-stamp"></span>
-    <p id="verdict-text"></p>
-    <p class="meta" id="verdict-meta"></p>
+  <div class="answer" id="answer" aria-live="polite" hidden>
+    <span class="stamp" id="stamp"></span>
+    <p class="big" id="answer-big"></p>
+    <p id="answer-text"></p>
+    <p class="small" id="answer-meta"></p>
   </div>
-  <p class="demo-note">This page runs a working demo against the prototype registry. Try <code translate="no">AG-DO286X</code>, the code from the December 2026 test video. Public checking opens with the pilot; until then, codes outside the demo registry return “not in registry”.</p>
+  <p class="try">No video handy? <button type="button" class="try-code" id="try-code">Tap here to try the test code</button></p>
 </section>
 
-<section id="gates" aria-labelledby="gates-heading">
-  <h2 id="gates-heading">How the gates work</h2>
-  <p>Approval comes before publishing, and the creator never approves their own work. Each decision is logged with the approver’s name, notes, and review time, so oversight can be measured rather than claimed.</p>
+<section id="how" aria-labelledby="how-heading">
+  <h2 id="how-heading">How it works</h2>
   <ol class="steps">
     <li>
       <span class="step-num" aria-hidden="true">1</span>
       <div>
-        <h3>Expert gate</h3>
-        <p>A subject expert checks the facts and records the source, its version, and any uncertainty. For a farming video, that is an agronomist — independent of the person who made the video.</p>
+        <h3>An expert checks the facts</h3>
+        <p>For a farm video, a farm expert checks every fact. The expert is not the person who made the video.</p>
       </div>
     </li>
     <li>
       <span class="step-num" aria-hidden="true">2</span>
       <div>
-        <h3>Editor gate</h3>
-        <p>An editor checks the video itself: clarity, captions, and whether the picture matches the approved words. Either gate can request edits or reject; the creator revises and resubmits.</p>
+        <h3>An editor checks the video</h3>
+        <p>The editor watches the full video. If anything is wrong, the video goes back. It is not shared yet.</p>
       </div>
     </li>
     <li>
       <span class="step-num" aria-hidden="true">3</span>
       <div>
-        <h3>Signed and badged</h3>
-        <p>At the second approval, a C2PA content credential naming both approvers is signed into the file, and a visible badge is burned in: “AI-made — Approved by [name]”, with the verify code. WhatsApp strips file metadata; the badge and the fingerprint registry survive.</p>
+        <h3>The video gets a badge</h3>
+        <p>The badge says who checked the video. It also has a code. Anyone can type the code here and check. The badge stays on the video, even on WhatsApp.</p>
       </div>
     </li>
   </ol>
 </section>
 
-<section id="tests" aria-labelledby="tests-heading">
-  <h2 id="tests-heading">What the prototype tests showed</h2>
-  <p>The Week 1 prototype ran the full flow on a real soil-science video in December 2026. Results below come from the published test report in the repository.</p>
-  <table>
-    <caption>Prototype test results, 16 December 2026</caption>
-    <thead>
-      <tr><th scope="col">Check</th><th scope="col">Result</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>Signature validation by an independent tool (c2patool)</td><td class="result">Valid</td></tr>
-      <tr><td>WhatsApp-style copy: compressed, metadata stripped</td><td class="result">Approved original</td></tr>
-      <tr><td>Screenshot frame of the approved video</td><td class="result">Approved original</td></tr>
-      <tr><td>Cropped and re-encoded copy</td><td class="result">Similar but changed</td></tr>
-      <tr><td>Unrelated video</td><td class="result">Not in registry</td></tr>
-      <tr><td>Creator trying to approve their own video</td><td class="result">Blocked</td></tr>
-      <tr><td>Oversight log: 8 decisions</td><td class="result">25% edits, 12.5% rejections</td></tr>
-    </tbody>
-  </table>
-  <p class="caveat">Two honest limits. Signatures validate as “Valid” with a test certificate, not yet “Trusted” — trusted status needs C2PA conformance, which is in progress. Review times in the test were simulated, so the median review time is illustrative; the live system measures real review times.</p>
+<section aria-labelledby="proof-heading">
+  <h2 id="proof-heading">We tested it. It works.</h2>
+  <ul class="facts">
+    <li><strong>Test 1:</strong> We sent a checked video through WhatsApp rules. The check still said: <strong>yes, a real person checked it.</strong></li>
+    <li><strong>Test 2:</strong> We cut the video and changed it. The check said: <strong>be careful, this video was changed.</strong></li>
+    <li><strong>Test 3:</strong> The person who made a video tried to approve it alone. The system said <strong>no.</strong></li>
+  </ul>
+  <p class="note">Full test report is public in the code repository. One honest limit: signatures are “valid” today, not yet “trusted”. Trusted status needs one more official step, and it is in progress.</p>
 </section>
 
-<section aria-labelledby="why-heading">
-  <h2 id="why-heading">Why approval comes first</h2>
-  <p>AI can now produce a convincing farming, health, or news video in minutes. The hard question is no longer “was this made by AI?” but “who checked it, and can I verify that?” Signing standards prove a file’s history; they do not decide who may approve, what the approver saw, or how a viewer checks later. EriGate builds that missing approval layer, adopting C2PA signing and fingerprinting rather than reinventing them.</p>
-  <p>Current phase: a 90-day test of whether approval-first provenance works for real creators and extension teams, starting with agricultural explainers in Kwara State, Nigeria.</p>
-</section>
-
-<section aria-labelledby="oss-heading">
-  <h2 id="oss-heading">Open source</h2>
-  <p>The prototype, test report, and conformance checklist are public. Read the code, run the tests, or open an issue.</p>
-  <p><a class="repo-link" href="https://github.com/Priest98/erigate">View the EriGate repository on GitHub</a></p>
+<section aria-labelledby="builders-heading">
+  <h2 id="builders-heading">For builders and partners</h2>
+  <p>EriGate is free and open source. Read the code. Run the tests. Or talk to us about checking videos for your farmers, patients, or readers.</p>
+  <a class="repo" href="https://github.com/Priest98/erigate">See the code on GitHub</a>
 </section>
 </main>
 
 <footer>
-  <p><span translate="no">EriGate</span> — from Yoruba <em>Ẹ̀rí</em>, evidence or witness. Built in Ilorin, Nigeria.</p>
-  <p>Contact: <a href="mailto:founder@oyinca.com">founder@oyinca.com</a> · <a href="https://github.com/Priest98/erigate">github.com/Priest98/erigate</a></p>
+  <p><span translate="no">EriGate</span> — from Yoruba <em>Ẹ̀rí</em>, which means evidence or witness. Built in Ilorin, Nigeria.</p>
+  <p>Write to us: <a href="mailto:founder@oyinca.com">founder@oyinca.com</a></p>
 </footer>
 </div>
 
@@ -213,23 +182,26 @@ footer p{margin-bottom:8px}
 (function(){
   var registry = {
     "AG-DO286X": {
-      verdict: "Approved original",
+      stamp: "Yes — checked",
       tone: "",
-      text: "This code matches the December 2026 test video. Both gates approved it before publishing, and the signed credential validated as intact.",
-      meta: "Demo registry · Gate 1: subject expert · Gate 2: editor · C2PA state: Valid (test certificate)"
+      big: "Yes. A real person checked this video.",
+      text: "Two people checked it before it was shared: an expert checked the facts, and an editor checked the video.",
+      meta: "Test video, December 2026 · Proof in the video file: valid"
     }
   };
-  var form = document.getElementById("verify-form");
-  var input = document.getElementById("verify-code");
-  var button = document.getElementById("verify-button");
-  var error = document.getElementById("verify-error");
-  var verdict = document.getElementById("verdict");
-  var stamp = document.getElementById("verdict-stamp");
-  var text = document.getElementById("verdict-text");
-  var meta = document.getElementById("verdict-meta");
+  var form = document.getElementById("check-form");
+  var input = document.getElementById("code");
+  var button = document.getElementById("check-button");
+  var error = document.getElementById("code-error");
+  var answer = document.getElementById("answer");
+  var stamp = document.getElementById("stamp");
+  var big = document.getElementById("answer-big");
+  var text = document.getElementById("answer-text");
+  var meta = document.getElementById("answer-meta");
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function showError(message){
+    answer.hidden = true;
     error.textContent = message;
     error.hidden = false;
     input.setAttribute("aria-invalid","true");
@@ -239,12 +211,14 @@ footer p{margin-bottom:8px}
     error.hidden = true;
     input.removeAttribute("aria-invalid");
   }
-  function showVerdict(entry){
-    stamp.textContent = entry.verdict;
+  function showAnswer(entry){
+    stamp.textContent = entry.stamp;
     stamp.className = "stamp" + (entry.tone ? " " + entry.tone : "");
+    big.textContent = entry.big;
     text.textContent = entry.text;
     meta.textContent = entry.meta;
-    verdict.hidden = false;
+    answer.hidden = false;
+    answer.scrollIntoView({behavior: reduced ? "auto" : "smooth", block: "nearest"});
     if(!reduced){
       stamp.classList.remove("animate");
       void stamp.offsetWidth;
@@ -257,33 +231,48 @@ footer p{margin-bottom:8px}
     clearError();
     var code = input.value.trim().toUpperCase();
     if(!code){
-      showError("Enter the verify code from the video badge, for example AG-DO286X.");
+      showError("Please type the code first. You will find it on the badge on the video.");
       return;
     }
     if(!/^AG-[A-Z0-9]{6}$/.test(code)){
-      showError("That code does not look complete. Codes look like AG-DO286X: AG, a dash, then 6 letters or numbers.");
+      showError("This code looks too short. A full code looks like this: AG-DO286X");
       return;
     }
+    answer.hidden = true;
     button.disabled = true;
     button.textContent = "Checking…";
     window.setTimeout(function(){
       button.disabled = false;
-      button.textContent = "Check this code";
+      button.textContent = "Check this video";
       var entry = registry[code];
       if(entry){
-        showVerdict(entry);
+        showAnswer(entry);
       } else {
-        showVerdict({
-          verdict: "Not in registry",
+        showAnswer({
+          stamp: "Not known",
           tone: "red",
-          text: "No approved video carries this code in the demo registry. Check the code on the badge and try again, or treat the video as unverified.",
-          meta: "Demo registry · Public checking opens with the pilot"
+          big: "We do not know this video.",
+          text: "No checked video has this code. Please check the code on the badge and try again. If the code is right, be careful with this video.",
+          meta: "Public checking opens with the pilot. This page checks test codes today."
         });
       }
     }, reduced ? 60 : 450);
   });
 
-  input.addEventListener("input", clearError);
+  input.addEventListener("input", function(){
+    clearError();
+    var v = input.value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if(v.indexOf("AG") === 0 && v.length > 2){
+      v = "AG-" + v.slice(2,8);
+    }
+    if(input.value !== v){ input.value = v; }
+  });
+
+  document.getElementById("try-code").addEventListener("click", function(){
+    input.value = "AG-DO286X";
+    clearError();
+    form.requestSubmit();
+  });
 })();
 </script>
 </body>
