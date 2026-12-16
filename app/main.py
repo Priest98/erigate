@@ -35,6 +35,7 @@ import string
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from PIL import Image
 
@@ -47,6 +48,16 @@ MEDIA.mkdir(parents=True, exist_ok=True)
 
 log = logging.getLogger("erigate")
 app = FastAPI(title="ApprovalGate prototype", version="0.1.0")
+# Demo only: let the public demo site call /verify from the browser.
+# Production hosting must narrow this to its own origin.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://erigate.pages.dev", "http://localhost:8799",
+                   "http://127.0.0.1:8799"],
+    allow_origin_regex=r"https://[a-z0-9-]+\.erigate\.pages\.dev",
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 
 def _conn():
@@ -329,8 +340,13 @@ def _find_match(path: Path, entries: list[dict]) -> dict:
     return min(outcomes, key=lambda o: order.index(o["verdict"])) if outcomes else result
 
 
+MAX_VERIFY_BYTES = 25 * 1024 * 1024
+
+
 @app.post("/verify")
 def verify(file: UploadFile = File(...)):
+    if file.size is not None and file.size > MAX_VERIFY_BYTES:
+        raise HTTPException(413, "file too big: the demo checker takes videos up to 25 MB")
     tmp = MEDIA / f"verify_{secrets.token_hex(6)}_{Path(file.filename).name}"
     try:
         with tmp.open("wb") as f:

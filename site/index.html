@@ -64,6 +64,18 @@ h1{position:relative;grid-area:1/1/2/2;color:#fff;pointer-events:none;transition
   text-decoration:underline;text-underline-offset:5px;cursor:pointer}
 .small:hover{color:var(--night)}
 .practice{margin:4px auto 0;font-size:18px;color:var(--ink);text-wrap:balance}
+.upload{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:440px;min-height:72px;margin:14px auto 0;padding:12px 24px;
+  border:4px solid var(--indigo);border-radius:28px;background:#fff;color:var(--indigo);font-weight:700;font-size:22px;cursor:pointer}
+.upload:hover{background:var(--indigo);color:#fff}
+.upload[disabled]{opacity:.6;cursor:wait}
+.result{max-width:440px;margin:18px auto 0;padding:18px;border:3px solid var(--indigo);border-radius:20px;background:#fff;text-align:center}
+.result .verdict{font-size:26px;font-weight:700;line-height:1.3;margin:0 0 8px;text-wrap:balance}
+.result p{font-size:19px;margin:0 0 8px}
+.result .meta{font-size:16px;color:var(--ink)}
+.result.yes{border-color:#14713D}.result.yes .verdict{color:#14713D}
+.result.warn{border-color:#B3261E}.result.warn .verdict{color:#B3261E}
+.result.maybe{border-color:#9A6408}.result.maybe .verdict{color:#9A6408}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* How the light changes. data-step is set by the script. */
 .world *{transform-box:fill-box}
@@ -233,8 +245,15 @@ footer :focus-visible{outline-color:#fff}
       <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M9 5v24l20-12Z" fill="currentColor"/></svg>
       <span id="go-text">Check it</span>
     </button>
+    <button class="upload" id="upload-btn" type="button">Upload a video to check it</button>
+    <input class="visually-hidden" id="upload-file" type="file" accept="video/*,image/*" aria-label="Choose a video to check">
     <button class="small" id="have" type="button">I have a code</button>
-    <p class="practice">This is practice. The two people are made up.</p>
+    <div class="result" id="result" aria-live="polite" hidden>
+      <p class="verdict" id="result-verdict"></p>
+      <p id="result-text"></p>
+      <p class="meta" id="result-meta"></p>
+    </div>
+    <p class="practice">Demo: the upload check looks in our test list. The test videos were checked by test people, not real experts.</p>
     <noscript><p>Please turn on JavaScript to play. You can still read about EriGate below.</p></noscript>
   </div>
 </section>
@@ -244,7 +263,7 @@ footer :focus-visible{outline-color:#fff}
   <p>AI can make a farm video that looks real but is wrong. EriGate asks two people to check a video before it is shared: one who knows the subject, and one who checks the video.</p>
   <details open>
     <summary>Is it real yet? <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 10l9 9 9-9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-    <div><p>Not yet. This page is practice. No real expert has checked a video with EriGate, and this page is not joined to the checking system.</p>
+    <div><p>Not yet. No real expert has checked a video with EriGate. The upload check on this page is joined to our test system: it looks in a test list of videos that test people checked.</p>
     <p>The checking system is built, and you can read its code. Next we want to try it with real experts and farmers.</p></div>
   </details>
   <details>
@@ -301,6 +320,95 @@ footer :focus-visible{outline-color:#fff}
   var voice = "speechSynthesis" in window, reading = false, playing = false, next = "yes";
   // Practice page: this is the only code it knows.
   var PRACTICE = "DO286X";
+  // Demo checker address. The demo API runs on a tunnel whose address
+  // changes when it restarts; update this line, or pass ?api= in the URL.
+  var DEMO_API = "https://REPLACE-WITH-DEMO-API-URL";
+  var apiParam = new URLSearchParams(location.search).get("api");
+  if(apiParam) DEMO_API = apiParam.replace(/\/$/, "");
+  else if(location.hostname === "localhost" || location.hostname === "127.0.0.1")
+    DEMO_API = "http://127.0.0.1:8791";
+  var MAX_BYTES = 25 * 1024 * 1024;
+  var result = $("result"), resultVerdict = $("result-verdict"),
+      resultText = $("result-text"), resultMeta = $("result-meta"),
+      uploadBtn = $("upload-btn"), uploadFile = $("upload-file");
+
+  function showResult(tone, verdict, text, meta){
+    result.className = "result" + (tone ? " " + tone : "");
+    resultVerdict.textContent = verdict;
+    resultText.textContent = text;
+    resultMeta.textContent = meta || "";
+    result.hidden = false;
+    result.scrollIntoView({behavior:"smooth", block:"nearest"});
+    speak(verdict + " " + text);
+  }
+  function offline(){
+    showResult("maybe", "The demo checker is offline right now.",
+      "Try the test code instead: press “I have a code”, then “Use the practice code”.",
+      "Demo: this checks against our test registry when the demo checker is running.");
+  }
+  function entryMeta(entry){
+    if(!entry) return "Demo: this checks against our test registry.";
+    return "Demo test record · Code " + entry.verify_code +
+      " · Facts checked by " + entry.gate1_approver + " (test user)" +
+      " · Video checked by " + entry.gate2_approver + " (test user)";
+  }
+  function verdictView(data){
+    var entry = data.registry_entry;
+    if(data.verdict === "approved original" || data.verdict === "matches approved video"){
+      showResult("yes", "Yes — this matches a checked video.",
+        "Two test people checked this video before it was shared. Small changes can be missed, so this is a guide, not a promise.",
+        entryMeta(entry));
+    } else if(data.verdict === "similar but changed"){
+      showResult("warn", "Be careful — this video was changed.",
+        "It looks like a checked video, but something in it is different. Do not rely on it.",
+        entryMeta(entry));
+    } else if(data.verdict === "similar, not confirmed"){
+      showResult("maybe", "Be careful — we could not confirm this video.",
+        "It looks like a checked video, but we cannot be sure nothing changed. Do not rely on it.",
+        entryMeta(entry));
+    } else {
+      showResult("warn", "We do not know this video.",
+        "It is not in our test list of checked videos. Be careful with it.",
+        "Demo: this checks against our test registry.");
+    }
+  }
+  uploadBtn.addEventListener("click", function(){
+    if(playing) return;
+    result.hidden = true;
+    uploadFile.click();
+  });
+  uploadFile.addEventListener("change", async function(){
+    var file = uploadFile.files && uploadFile.files[0];
+    uploadFile.value = "";
+    if(!file) return;
+    if(file.size > MAX_BYTES){
+      showResult("maybe", "That video is too big for the demo.",
+        "The demo checker takes videos up to 25 MB. Please try a shorter or smaller video.",
+        "Demo: this checks against our test registry.");
+      return;
+    }
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = "Checking…";
+    tell("We are checking your video. Please wait.");
+    try {
+      var body = new FormData();
+      body.append("file", file);
+      var res = await fetch(DEMO_API + "/verify", {method:"POST", body:body});
+      if(res.status === 413){
+        showResult("maybe", "That video is too big for the demo.",
+          "The demo checker takes videos up to 25 MB. Please try a shorter or smaller video.",
+          "Demo: this checks against our test registry.");
+        return;
+      }
+      if(!res.ok) throw new Error("bad status " + res.status);
+      verdictView(await res.json());
+    } catch(e) {
+      offline();
+    } finally {
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = "Upload a video to check it";
+    }
+  });
 
   var STORIES = {
     yes: {
@@ -398,10 +506,28 @@ footer :focus-visible{outline-color:#fff}
     event.preventDefault();
     var v = clean(code.value);
     if(v.length < 6){ problem(v ? "Keep going. The code has 6 letters and numbers." : "Type the code first."); return; }
-    if(plain(v) !== plain(PRACTICE)){ problem("We don’t know this code. This practice page knows only one. It does not mean the video is bad."); return; }
-    box.close();
-    window.scrollTo(0, 0);
-    play("yes", "Yes! Two practice people checked this video.");
+    if(plain(v) === plain(PRACTICE)){
+      box.close();
+      window.scrollTo(0, 0);
+      play("yes", "Yes! Two practice people checked this video.");
+      return;
+    }
+    // Real demo codes live in the test registry on the demo checker.
+    fetch(DEMO_API + "/registry/AG-" + v).then(async function(res){
+      if(res.status === 404){
+        problem("We don’t know this code. It does not mean the video is bad. Check the code on the badge and try again.");
+        return;
+      }
+      if(!res.ok) throw new Error("bad status " + res.status);
+      var entry = await res.json();
+      box.close();
+      window.scrollTo(0, 0);
+      showResult("yes", "Yes — this code is in our test list.",
+        "Two test people checked the video with this code before it was shared.",
+        entryMeta(entry));
+    }).catch(function(){
+      problem("The demo checker is offline right now. The practice code still works: press “Use the practice code”.");
+    });
   });
 })();
 </script>

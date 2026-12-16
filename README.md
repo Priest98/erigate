@@ -223,3 +223,45 @@ Trusted. Biggest blocker: Turaab Technology is not yet CAC-registered
 verifies registration). Interim: hosted signing (eSigner $90/mo) gives
 Trusted status with vendor as signer-of-record. Full detail:
 CONFORMANCE_CHECKLIST.md. Nothing has been filed externally.
+
+## Public demo: upload-to-check (site + demo API)
+
+The public page (`site/index.html`, deployed to erigate.pages.dev) has two
+ways to check: **upload a video** (primary) and **type the badge code**
+(secondary). Uploads go to `POST /verify` on the demo API, which compares
+the file with the demo registry and returns a plain verdict. The demo
+registry holds test videos approved by test users only (e.g. demo entry
+`AG-L29UL5`, Gate 1 "Dr. Test Agronomist", Gate 2 "Test Editor"). Uploads
+are capped at 25 MB (client and server). If the demo API is unreachable,
+the page says so plainly and points to the practice code.
+
+### Restart the demo API + tunnel
+
+The demo API address in the page is the `DEMO_API` constant near the top
+of the script in `site/index.html` (a `?api=` URL parameter overrides it;
+on localhost it defaults to `http://127.0.0.1:8791`). Quick-tunnel
+addresses are ephemeral — they change on every restart.
+
+```bash
+# 1. Start the API (uses data/approval.db; seed via the normal
+#    submit -> open -> Gate 1 -> open -> Gate 2 flow if the registry is empty)
+.venv/bin/uvicorn app.main:app --port 8791
+
+# 2. Expose it with a free Cloudflare quick tunnel
+cloudflared tunnel --url http://localhost:8791
+#    -> prints https://<random>.trycloudflare.com
+
+# 3. Put that address in DEMO_API in site/index.html, rebuild the zip
+#    (cd site && zip -j ../erigate-site.zip index.html), redeploy to
+#    Cloudflare Pages, and test one upload end to end.
+```
+
+Note (16 Dec 2026): the build VM's egress proxy blocks
+`api.trycloudflare.com` / argotunnel and SSH tunnels, so the quick tunnel
+could not be started from that VM; the upload flow was verified
+end-to-end locally (site on localhost + API on :8791, CORS preflight
+from the erigate.pages.dev origin passes). Run step 2 from any machine
+with normal egress, or create a named Cloudflare tunnel.
+
+Production hosting (a stable API address, real login, rate limits,
+narrowed CORS) is pilot work, not part of this demo.
