@@ -29,7 +29,7 @@ button,a,summary{touch-action:manipulation}
 
 /* The film */
 .film{display:grid;grid-template-rows:auto 1fr auto;min-height:max(690px,calc(100svh - 56px))}
-.scene{position:relative;grid-area:1/1/3/2;overflow:hidden;background:var(--night);color:#fff}
+.scene{position:relative;grid-area:1/1/3/2;min-height:350px;overflow:hidden;background:var(--night);color:#fff}
 .world{overflow:visible;position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 72%;transition:transform 1.3s cubic-bezier(.45,0,.2,1)}
 [data-look="expert"] .world{transform:translate(19%,0) scale(1.28)}
 [data-look="editor"] .world{transform:translate(-19%,0) scale(1.28)}
@@ -75,6 +75,12 @@ h1{position:relative;grid-area:1/1/2/2;color:#fff;pointer-events:none;transition
 .result.yes{border-color:#14713D}.result.yes .verdict{color:#14713D}
 .result.warn{border-color:#B3261E}.result.warn .verdict{color:#B3261E}
 .result.maybe{border-color:#9A6408}.result.maybe .verdict{color:#9A6408}
+dialog h3{margin:22px 0 10px;font-size:22px;line-height:1.3}
+.keep{margin:14px 0 0;font-size:18px}
+.tries{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px;margin:0 auto}
+.try{display:grid;justify-items:center;gap:8px;padding:14px 8px;border:4px solid #D5D9F2;border-radius:22px;background:#fff;font-weight:700;font-size:20px;line-height:1.25;cursor:pointer}
+.try:hover{border-color:var(--indigo)}
+.try svg{width:56px;height:56px}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* How the light changes. data-step is set by the script. */
@@ -246,7 +252,6 @@ footer :focus-visible{outline-color:#fff}
       <span id="go-text">Check it</span>
     </button>
     <button class="upload" id="upload-btn" type="button">Upload a video to check it</button>
-    <input class="visually-hidden" id="upload-file" type="file" accept="video/*,image/*" aria-label="Choose a video to check">
     <button class="small" id="have" type="button">I have a code</button>
     <div class="result" id="result" aria-live="polite" hidden>
       <p class="verdict" id="result-verdict"></p>
@@ -301,10 +306,23 @@ footer :focus-visible{outline-color:#fff}
   <p><a href="mailto:founder@oyinca.com">Write to founder@oyinca.com</a></p>
 </footer>
 
+<dialog id="pick" aria-labelledby="pick-h">
+  <h2 id="pick-h">Choose a video</h2>
+  <input class="visually-hidden" id="upload-file" type="file" accept="video/*,image/*" aria-label="Choose a video to check">
+  <button class="big" id="choose" type="button">Pick from my phone</button>
+  <p class="keep">We check your video, then delete it.</p>
+  <h3>No video? Try one of ours</h3>
+  <div class="tries">
+    <button class="try" type="button" data-sample="checked"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28" fill="#14713D"/><path d="M17 31l9 10 18-22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>A checked video</button>
+    <button class="try" type="button" data-sample="changed"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28" fill="#C22F2B"/><path d="M19 19l22 22M41 19L19 41" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>A changed video</button>
+  </div>
+  <button class="small" id="pick-close" type="button">Go back</button>
+</dialog>
+
 <dialog id="box" aria-labelledby="box-h">
   <form id="form" novalidate>
     <h2 id="box-h">Type the code on the badge</h2>
-    <svg class="where" viewBox="0 0 330 104" role="img" aria-label="On the video, the code is under the name of the person who checked it."><rect width="330" height="104" rx="18" fill="#171B45"/><text x="165" y="40" text-anchor="middle" fill="#C9CFF5" font-family="Andika,sans-serif" font-size="19">Approved by Dr. Ade</text><rect x="62" y="54" width="206" height="38" rx="10" fill="#FFB938"/><text x="165" y="81" text-anchor="middle" fill="#171B45" font-family="Andika,sans-serif" font-weight="700" font-size="23">AG-DO286X</text></svg>
+    <svg class="where" viewBox="0 0 330 104" role="img" aria-label="On the video, the code is under the name of the person who checked it."><rect width="330" height="104" rx="18" fill="#171B45"/><text x="165" y="40" text-anchor="middle" fill="#C9CFF5" font-family="Andika,sans-serif" font-size="19">Approved by Dr. Ade</text><rect x="62" y="54" width="206" height="38" rx="10" fill="#FFB938"/><text x="165" y="81" text-anchor="middle" fill="#171B45" font-family="Andika,sans-serif" font-weight="700" font-size="23">AG-DEMO01</text></svg>
     <label class="code" id="cells"><span translate="no">AG-</span><input id="code" name="code" type="text" aria-label="The 6 letters and numbers after AG" aria-describedby="wrong" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="······" translate="no"></label>
     <p class="wrong" id="wrong" role="alert"></p>
     <button class="big" type="submit">Check it</button>
@@ -318,18 +336,15 @@ footer :focus-visible{outline-color:#fff}
   var film = $("film"), say = $("say"), go = $("go"), goText = $("go-text"), read = $("read"),
       box = $("box"), code = $("code"), wrong = $("wrong"), cells = $("cells");
   var voice = "speechSynthesis" in window, reading = false, playing = false, next = "yes";
-  // Practice page: this is the only code it knows.
-  var PRACTICE = "DO286X";
-  // Demo checker address. The demo API runs on a tunnel whose address
-  // changes when it restarts; update this line, or pass ?api= in the URL.
-  var DEMO_API = "https://erigate-demo-api.onrender.com";
-  var apiParam = new URLSearchParams(location.search).get("api");
-  if(apiParam) DEMO_API = apiParam.replace(/\/$/, "");
-  else if(location.hostname === "localhost" || location.hostname === "127.0.0.1")
-    DEMO_API = "http://127.0.0.1:8791";
+  // The fixed demo code. It works even when the demo checker is asleep.
+  var PRACTICE = "DEMO01";
+  // Demo checker address. It is fixed on purpose: if a link could change it,
+  // someone could make this page show a false "Yes".
+  var DEMO_API = location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? "http://127.0.0.1:8791" : "https://erigate-demo-api.onrender.com";
   var MAX_BYTES = 25 * 1024 * 1024;
   var result = $("result"), resultVerdict = $("result-verdict"),
-      resultText = $("result-text"), resultMeta = $("result-meta"),
+      pick = $("pick"), resultText = $("result-text"), resultMeta = $("result-meta"),
       uploadBtn = $("upload-btn"), uploadFile = $("upload-file");
 
   function showResult(tone, verdict, text, meta){
@@ -343,7 +358,7 @@ footer :focus-visible{outline-color:#fff}
   }
   function offline(){
     showResult("maybe", "The demo checker is offline right now.",
-      "Try the test code instead: press “I have a code”, then “Use the practice code”.",
+      "Please wait one minute and try again.",
       "Demo: this checks against our test registry when the demo checker is running.");
   }
   function entryMeta(entry){
@@ -372,36 +387,22 @@ footer :focus-visible{outline-color:#fff}
         "Demo: this checks against our test registry.");
     }
   }
-  uploadBtn.addEventListener("click", function(){
-    if(playing) return;
-    result.hidden = true;
-    uploadFile.click();
-  });
-  uploadFile.addEventListener("change", async function(){
-    var file = uploadFile.files && uploadFile.files[0];
-    uploadFile.value = "";
-    if(!file) return;
-    if(file.size > MAX_BYTES){
-      showResult("maybe", "That video is too big for the demo.",
-        "The demo checker takes videos up to 25 MB. Please try a shorter or smaller video.",
-        "Demo: this checks against our test registry.");
-      return;
-    }
+  async function check(getFile){
     uploadBtn.disabled = true;
     uploadBtn.textContent = "Checking…";
-    showResult("", "Checking your video…",
-      "This can take a minute on the free demo. Please keep this page open.",
-      "Demo: this checks against our test registry.");
-    tell("We are checking your video. This can take a minute on the free demo. Please wait.");
-    var stillTimer = setTimeout(function(){
+    pick.close();
+    showResult("", "Checking the video…", "This can take a minute. Please keep this page open.", "");
+    say.textContent = "Checking the video…";
+    var still = setTimeout(function(){
       uploadBtn.textContent = "Still checking…";
-      tell("Still checking your video. The free demo is slow to wake up. Please keep waiting.");
+      resultVerdict.textContent = "Still checking…";
+      speak("Still checking. Please wait.");
     }, 15000);
+    var stop = new AbortController(), timer = setTimeout(function(){ stop.abort(); }, 120000);
     try {
       var body = new FormData();
-      body.append("file", file);
-      var res = await fetch(DEMO_API + "/verify", {method:"POST", body:body});
-      clearTimeout(stillTimer);
+      body.append("file", await getFile(stop.signal));
+      var res = await fetch(DEMO_API + "/verify", {method:"POST", body:body, signal:stop.signal});
       if(res.status === 413){
         showResult("maybe", "That video is too big for the demo.",
           "The demo checker takes videos up to 25 MB. Please try a shorter or smaller video.",
@@ -411,12 +412,44 @@ footer :focus-visible{outline-color:#fff}
       if(!res.ok) throw new Error("bad status " + res.status);
       verdictView(await res.json());
     } catch(e) {
-      clearTimeout(stillTimer);
       offline();
     } finally {
+      clearTimeout(timer); clearTimeout(still);
+      say.textContent = "Press the green button to see how it works.";
       uploadBtn.disabled = false;
       uploadBtn.textContent = "Upload a video to check it";
     }
+  }
+  uploadBtn.addEventListener("click", function(){
+    if(playing) return;
+    result.hidden = true;
+    pick.showModal();
+    speak("Choose a video. No video? Try one of ours.");
+  });
+  $("pick-close").addEventListener("click", function(){ pick.close(); });
+  $("choose").addEventListener("click", function(){ uploadFile.click(); });
+  document.querySelectorAll("[data-sample]").forEach(function(button){
+    button.addEventListener("click", function(){
+      var name = button.dataset.sample + ".mp4";
+      check(async function(signal){
+        var res = await fetch(DEMO_API + "/sample/" + name, {signal:signal});
+        if(!res.ok) throw new Error("bad status " + res.status);
+        return new File([await res.blob()], name, {type:"video/mp4"});
+      });
+    });
+  });
+  uploadFile.addEventListener("change", function(){
+    var file = uploadFile.files && uploadFile.files[0];
+    uploadFile.value = "";
+    if(!file) return;
+    if(file.size > MAX_BYTES){
+      pick.close();
+      showResult("maybe", "That video is too big for the demo.",
+        "The demo checker takes videos up to 25 MB. Please try a shorter or smaller video.",
+        "Demo: this checks against our test registry.");
+      return;
+    }
+    check(async function(){ return file; });
   });
 
   var STORIES = {
@@ -522,6 +555,7 @@ footer :focus-visible{outline-color:#fff}
       return;
     }
     // Real demo codes live in the test registry on the demo checker.
+    wrong.textContent = "";
     fetch(DEMO_API + "/registry/AG-" + v).then(async function(res){
       if(res.status === 404){
         problem("We don’t know this code. It does not mean the video is bad. Check the code on the badge and try again.");
