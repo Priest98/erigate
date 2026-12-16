@@ -322,7 +322,7 @@ footer :focus-visible{outline-color:#fff}
   var PRACTICE = "DO286X";
   // Demo checker address. The demo API runs on a tunnel whose address
   // changes when it restarts; update this line, or pass ?api= in the URL.
-  var DEMO_API = "https://REPLACE-WITH-DEMO-API-URL";
+  var DEMO_API = "https://erigate-demo-api.onrender.com";
   var apiParam = new URLSearchParams(location.search).get("api");
   if(apiParam) DEMO_API = apiParam.replace(/\/$/, "");
   else if(location.hostname === "localhost" || location.hostname === "127.0.0.1")

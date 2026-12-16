@@ -6,3 +6,8 @@ services:
     buildCommand: pip install -r requirements.txt && python tests/make_fixtures.py
     startCommand: python tests/seed_demo.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /stats
+    envVars:
+      - key: ERIGATE_CERT_CHAIN
+        value: certs/local/es256.pub
+      - key: ERIGATE_PRIVATE_KEY
+        value: certs/local/es256.pem
