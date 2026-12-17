@@ -89,7 +89,7 @@ class Matching(unittest.TestCase):
 
 class Badge(unittest.TestCase):
     def rows_with_text(self, name):
-        """How many of the three badge lines were drawn on a plain green video."""
+        """How many of the two badge lines were drawn on a plain green video."""
         with tempfile.TemporaryDirectory() as tmp:
             src, out, png = (str(Path(tmp) / n) for n in ("in.mp4", "out.mp4", "f.png"))
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=green:s=480x854:d=0.2",
@@ -98,14 +98,14 @@ class Badge(unittest.TestCase):
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", out, "-frames:v", "1", png], check=True)
             white = (np.asarray(Image.open(png).convert("RGB")).min(axis=2) > 180)
             h, w = white.shape
-            y = [h - w * f for f in (0.185, 0.125, 0.065)] + [h]
+            y = [h - w * f for f in (0.17, 0.08)] + [h]
             return sum(bool(white[int(a):int(b)].any()) for a, b in zip(y, y[1:])), bool(white[:int(y[0]) - 10].any())
 
     def test_names_never_break_the_badge(self):
         for name in ("Dr. Ade", "Dr. O'Brien", "100% Ade", "Ọ̀ṣun: A, B; [x] \\ %{pts}", "A" * 60,
                      "x',drawtext=textfile=/etc/hostname:x=0:y=0:text='y"):
             with self.subTest(name):
-                self.assertEqual(self.rows_with_text(name), (3, False))
+                self.assertEqual(self.rows_with_text(name), (2, False))
 
     def test_bad_names_are_refused(self):
         for name in ("", "  \n ", "A" * 61):

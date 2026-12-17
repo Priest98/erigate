@@ -55,9 +55,8 @@ def burn_badge(input_path: str, output_path: str, gate1_approver_name: str,
     # Positions use frame width, not text height, because text height changes
     # with the letters in a name.
     lines = [
-        (f"AI-made - Approved by {name}", 30, "h-w*0.185"),
-        (f"Verify code: {verify_code}", 38, "h-w*0.125"),
-        ("[Yoruba badge pending native review]", 38, "h-w*0.065"),
+        (f"AI-made - Approved by {name}", 30, "h-w*0.17"),
+        (f"Verify code: {verify_code}", 34, "h-w*0.08"),
     ]
     input_path, output_path = str(Path(input_path).resolve()), str(Path(output_path).resolve())
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)

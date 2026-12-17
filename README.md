@@ -153,7 +153,7 @@ video" and a screenshot "similar, not confirmed"; only the exact file returns
 | Fingerprint | pHash (full + crop variants) | ISCC + TrustMark/descriptor union; 100-video benchmark recalibration |
 | Auth | Demo headers | Real accounts, approver credentialing, conflict rules |
 | Verification UX | API + code lookup | Low-bandwidth page + WhatsApp lookup path |
-| Badge languages | English + Yoruba placeholder | Native-reviewed EN/HA/YO/IG/Pidgin |
+| Badge languages | English only | Native-reviewed EN/HA/YO/IG/Pidgin |
 | Registry | SQLite, hashes + approval metadata only | Hosted registry, revocation/correction flow |
 | Governance | Roles enforced in code | Approver panel, liability terms, correction policy with partner |
 
@@ -182,7 +182,8 @@ video" and a screenshot "similar, not confirmed"; only the exact file returns
   on real forwards.
 - **Humans are the critical path:** approver panel + farmer groups need
   an institutional partner; the software does not solve recruitment.
-- **Yoruba badge line is a placeholder** pending native-speaker review.
+- **The badge is in English only.** Other languages need a native speaker to
+  review the wording first.
 
 ## Files
 
