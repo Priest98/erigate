@@ -1,7 +1,7 @@
 {
-  "active_manifest": "urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a",
+  "active_manifest": "urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed",
   "manifests": {
-    "urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a": {
+    "urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed": {
       "assertions": [
         {
           "created": true,
@@ -49,7 +49,7 @@
                 "xpath": "/skip"
               }
             ],
-            "hash": "b64'a0wXeR5czk2SoDeE5w7OeIUcnlkCkZ1SzjEjDMruD9U='",
+            "hash": "b64'w5TaBCns8OSYBXPhjBenQNaiPf0hBb9BydPEpwq18LQ='",
             "name": "jumbf manifest"
           },
           "label": "c2pa.hash.bmff.v3"
@@ -60,23 +60,23 @@
             "creator": "Adam Olayinka (creator)",
             "gate1_content_approval": {
               "approver": "Dr. Test Agronomist",
-              "decided_at": "2026-12-16T16:37:48.400349+00:00",
+              "decided_at": "2026-12-17T06:58:57.288706+00:00",
               "decision": "approve",
               "role": "gate1",
-              "source": "Extension guidance",
-              "uncertainty": "general guidance",
+              "source": "Extension timing guidance",
+              "uncertainty": "timing window varies with rainfall onset",
               "version": "v2"
             },
             "gate2_editorial_approval": {
               "approver": "Test Editor",
-              "decided_at": "2026-12-16T16:25:59.138655+00:00",
+              "decided_at": "2026-12-17T06:58:57.339780+00:00",
               "decision": "approve",
               "role": "gate2"
             },
             "note": "C2PA proves who approved this content and that it has not changed since signing. It does not prove the advice is true.",
             "profile": "dual-gate-approval/0.1",
             "soil_group": "Guinea savanna - sandy loam (template A)",
-            "verify_code": "AG-84MKHF"
+            "verify_code": "AG-SKIG6Z"
           },
           "label": "org.approvalgate.approvals"
         }
@@ -92,21 +92,21 @@
       "ingredients": [
         {
           "format": "video/mp4",
-          "instance_id": "xmp.iid:9e200921-05c8-403e-8906-8c29af9baf6f",
+          "instance_id": "xmp.iid:4a04fea1-9680-405a-82eb-3b7398c6afd5",
           "label": "c2pa.ingredient.v3",
           "relationship": "parentOf",
           "title": "pre-badge original (creator submission)"
         }
       ],
-      "instance_id": "xmp.iid:a4630782-121b-4be4-b0d2-c0e7d1574ec7",
-      "label": "urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a",
+      "instance_id": "xmp.iid:ba51cdac-f5b8-4080-859e-0aa343cb303e",
+      "label": "urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed",
       "signature_info": {
         "alg": "Es256",
         "cert_serial_number": "640229841392226413189608867977836244731148734950",
         "common_name": "C2PA Signer",
         "issuer": "C2PA Test Signing Cert"
       },
-      "title": "Consistency explainer (template B)"
+      "title": "Soil layers explainer (template A)"
     }
   },
   "validation_results": {
@@ -115,64 +115,64 @@
         {
           "code": "signingCredential.untrusted",
           "explanation": "signing certificate untrusted",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.signature"
         }
       ],
       "informational": [
         {
           "code": "signingCredential.ocsp.skipped",
           "explanation": "OCSP fetching skipped",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.signature"
         }
       ],
       "success": [
         {
           "code": "claimSignature.insideValidity",
           "explanation": "claim signature valid",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.signature"
         },
         {
           "code": "claimSignature.validated",
           "explanation": "claim signature valid",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.signature"
         },
         {
           "code": "assertion.hashedURI.match",
           "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.ingredient.v3",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.ingredient.v3"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.assertions/c2pa.ingredient.v3"
         },
         {
           "code": "assertion.hashedURI.match",
           "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.actions.v2"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.assertions/c2pa.actions.v2"
         },
         {
           "code": "assertion.hashedURI.match",
           "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.bmff.v3",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.hash.bmff.v3"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.assertions/c2pa.hash.bmff.v3"
         },
         {
           "code": "assertion.hashedURI.match",
           "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/org.approvalgate.approvals",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/org.approvalgate.approvals"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.assertions/org.approvalgate.approvals"
         },
         {
           "code": "assertion.bmffHash.match",
           "explanation": "BMFF hash valid",
-          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.hash.bmff.v3"
+          "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.assertions/c2pa.hash.bmff.v3"
         }
       ]
     },
     "ingredientDeltas": [
       {
-        "ingredientAssertionURI": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.ingredient.v3",
+        "ingredientAssertionURI": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.assertions/c2pa.ingredient.v3",
         "validationDeltas": {
           "failure": [],
           "informational": [
             {
               "code": "ingredient.unknownProvenance",
               "explanation": "pre-badge original (creator submission): ingredient does not have provenance",
-              "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.ingredient.v3"
+              "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.assertions/c2pa.ingredient.v3"
             }
           ],
           "success": []
@@ -186,7 +186,7 @@
     {
       "code": "signingCredential.untrusted",
       "explanation": "signing certificate untrusted",
-      "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+      "url": "self#jumbf=/c2pa/urn:c2pa:214f23ad-8410-4c38-803f-1f03529d38ed/c2pa.signature"
     }
   ]
 }
