@@ -390,14 +390,9 @@ footer :focus-visible{outline-color:#fff}
   async function check(getFile){
     uploadBtn.disabled = true;
     uploadBtn.textContent = "Checking…";
+    result.hidden = true;
     pick.close();
-    showResult("", "Checking the video…", "This can take a minute. Please keep this page open.", "");
-    say.textContent = "Checking the video…";
-    var still = setTimeout(function(){
-      uploadBtn.textContent = "Still checking…";
-      resultVerdict.textContent = "Still checking…";
-      speak("Still checking. Please wait.");
-    }, 15000);
+    tell("We are checking the video. This can take a minute.");
     var stop = new AbortController(), timer = setTimeout(function(){ stop.abort(); }, 120000);
     try {
       var body = new FormData();
@@ -414,7 +409,7 @@ footer :focus-visible{outline-color:#fff}
     } catch(e) {
       offline();
     } finally {
-      clearTimeout(timer); clearTimeout(still);
+      clearTimeout(timer);
       say.textContent = "Press the green button to see how it works.";
       uploadBtn.disabled = false;
       uploadBtn.textContent = "Upload a video to check it";
