@@ -1,0 +1,192 @@
+{
+  "active_manifest": "urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a",
+  "manifests": {
+    "urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a": {
+      "assertions": [
+        {
+          "created": true,
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
+                "softwareAgent": "Veo 3 via Google Flow; CapCut edit"
+              },
+              {
+                "action": "c2pa.edited",
+                "parameters": {
+                  "description": "Burned-in approval badge rendered; dual-gate approval completed before signing."
+                }
+              }
+            ]
+          },
+          "label": "c2pa.actions.v2"
+        },
+        {
+          "created": true,
+          "data": {
+            "alg": "sha256",
+            "exclusions": [
+              {
+                "data": [
+                  {
+                    "offset": 8,
+                    "value": "b64'2P7D1hsOSDySl1goh37EgQ=='"
+                  }
+                ],
+                "xpath": "/uuid"
+              },
+              {
+                "xpath": "/ftyp"
+              },
+              {
+                "xpath": "/mfra"
+              },
+              {
+                "xpath": "/free"
+              },
+              {
+                "xpath": "/skip"
+              }
+            ],
+            "hash": "b64'a0wXeR5czk2SoDeE5w7OeIUcnlkCkZ1SzjEjDMruD9U='",
+            "name": "jumbf manifest"
+          },
+          "label": "c2pa.hash.bmff.v3"
+        },
+        {
+          "data": {
+            "badge_text": "AI-made - Approved by Dr. Test Agronomist",
+            "creator": "Adam Olayinka (creator)",
+            "gate1_content_approval": {
+              "approver": "Dr. Test Agronomist",
+              "decided_at": "2026-12-16T16:37:48.400349+00:00",
+              "decision": "approve",
+              "role": "gate1",
+              "source": "Extension guidance",
+              "uncertainty": "general guidance",
+              "version": "v2"
+            },
+            "gate2_editorial_approval": {
+              "approver": "Test Editor",
+              "decided_at": "2026-12-16T16:25:59.138655+00:00",
+              "decision": "approve",
+              "role": "gate2"
+            },
+            "note": "C2PA proves who approved this content and that it has not changed since signing. It does not prove the advice is true.",
+            "profile": "dual-gate-approval/0.1",
+            "soil_group": "Guinea savanna - sandy loam (template A)",
+            "verify_code": "AG-84MKHF"
+          },
+          "label": "org.approvalgate.approvals"
+        }
+      ],
+      "claim_generator_info": [
+        {
+          "name": "c2pa-rs",
+          "org.contentauth.c2pa_rs": "0.92.4",
+          "version": "0.92.4"
+        }
+      ],
+      "claim_version": 2,
+      "ingredients": [
+        {
+          "format": "video/mp4",
+          "instance_id": "xmp.iid:9e200921-05c8-403e-8906-8c29af9baf6f",
+          "label": "c2pa.ingredient.v3",
+          "relationship": "parentOf",
+          "title": "pre-badge original (creator submission)"
+        }
+      ],
+      "instance_id": "xmp.iid:a4630782-121b-4be4-b0d2-c0e7d1574ec7",
+      "label": "urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a",
+      "signature_info": {
+        "alg": "Es256",
+        "cert_serial_number": "640229841392226413189608867977836244731148734950",
+        "common_name": "C2PA Signer",
+        "issuer": "C2PA Test Signing Cert"
+      },
+      "title": "Consistency explainer (template B)"
+    }
+  },
+  "validation_results": {
+    "activeManifest": {
+      "failure": [
+        {
+          "code": "signingCredential.untrusted",
+          "explanation": "signing certificate untrusted",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+        }
+      ],
+      "informational": [
+        {
+          "code": "signingCredential.ocsp.skipped",
+          "explanation": "OCSP fetching skipped",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+        }
+      ],
+      "success": [
+        {
+          "code": "claimSignature.insideValidity",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+        },
+        {
+          "code": "claimSignature.validated",
+          "explanation": "claim signature valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.ingredient.v3",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.ingredient.v3"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.actions.v2"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.bmff.v3",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.hash.bmff.v3"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/org.approvalgate.approvals",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/org.approvalgate.approvals"
+        },
+        {
+          "code": "assertion.bmffHash.match",
+          "explanation": "BMFF hash valid",
+          "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.hash.bmff.v3"
+        }
+      ]
+    },
+    "ingredientDeltas": [
+      {
+        "ingredientAssertionURI": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.ingredient.v3",
+        "validationDeltas": {
+          "failure": [],
+          "informational": [
+            {
+              "code": "ingredient.unknownProvenance",
+              "explanation": "pre-badge original (creator submission): ingredient does not have provenance",
+              "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.assertions/c2pa.ingredient.v3"
+            }
+          ],
+          "success": []
+        }
+      }
+    ],
+    "specVersion": "2.4.0"
+  },
+  "validation_state": "Valid",
+  "validation_status": [
+    {
+      "code": "signingCredential.untrusted",
+      "explanation": "signing certificate untrusted",
+      "url": "self#jumbf=/c2pa/urn:c2pa:155459c4-fdda-40c8-83fd-daf3e64a0a5a/c2pa.signature"
+    }
+  ]
+}
